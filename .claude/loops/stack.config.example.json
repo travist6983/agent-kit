@@ -162,6 +162,10 @@
       "config": {}
     }
   },
+  "_comment_loop": "stop_before: the first stage a loop must not run (dev-pre-pr | infra-ship | stage | infra-prod-verify), or null. At that point stop_gate.py saves the uncommitted change as <evidence.root>/<KEY>/handoff.patch, keeps the sandbox, and ends the loop: a human commits and pushes. docs/stack-config.md.",
+  "loop": {
+    "stop_before": null
+  },
   "_comment_evidence": "root: the gitignored directory every run writes its artifacts under (intake/repro/fix/verify JSON, media, dry-run PRs, tickets, sandbox registry).",
   "evidence": {
     "root": "runs"

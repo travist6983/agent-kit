@@ -102,6 +102,9 @@ result), queued for a human to QA and release.
 - The retry/escalate engine up to STAGE is the shared one (same-area→re-fix, unrelated-break→escalate, etc.). A
   `qa-verify` low-confidence result here is *expected* to need a human — that's the design.
 
+## Human handoff
+**Human handoff:** before `stage` runs, call `stop_gate.py --before stage` (recipe-engine.md, *Human handoff*); exit 3 ends the loop here with the change left uncommitted in the kept sandbox.
+
 ## The pre-PR gate
 - **`dev-pre-pr` before STAGE.** The readiness gate: it reconciles this loop's `regression.json` (and
   `review.json`, where the recipe ran one) **by freshness**, runs the deterministic conventions scan

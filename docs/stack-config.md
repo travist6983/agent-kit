@@ -110,6 +110,12 @@ that needs it emits `blocked` with reason `adapter-unavailable:<role>`. The role
 |---|---|---|
 | `root` | `"runs"` | The gitignored directory every run writes under: `runs/<KEY>/` (intake/repro/fix/verify JSON, media), `runs/tickets/`, `runs/prs/`, `runs/notifications/`, `runs/sandboxes.json`. |
 
+## `loop` — where a loop hands off to a human
+
+| Key | Meaning |
+|---|---|
+| `loop.stop_before` | The first stage a loop must **not** run: `dev-pre-pr`, `infra-ship`, `stage` or `infra-prod-verify`. Unset or `null` = no handoff. Before each of those stages the recipe runs `dev-loop-defect/scripts/stop_gate.py`; at or past this stage it saves the sandbox's uncommitted change as `<evidence.root>/<KEY>/handoff.patch`, writes `handoff.json`, keeps the sandbox through teardown (until `sandbox.sh teardown --force`), and ends the loop. Use `infra-ship` when only a human may commit and push: the readiness gate (`dev-pre-pr`) still runs. An unknown value fails closed (hands off). |
+
 ## `brain`
 
 | key | default | meaning |

@@ -9,7 +9,7 @@
 # Usage:
 #   sandbox.sh provision (--key KEY [--type fix|feature] | --branch BRANCH) [--base BR] [--cap N]
 #                        [--app-root PATH] [--dry-run]
-#   sandbox.sh teardown  (--key KEY | --branch BRANCH) [--app-root PATH] [--dry-run]
+#   sandbox.sh teardown  (--key KEY | --branch BRANCH) [--app-root PATH] [--dry-run] [--force]
 #   sandbox.sh list
 #
 # KEY is the sandbox key — normally the ticket key plus slug (PROJ-123-invoice-total). The adapter
@@ -36,6 +36,10 @@
 # --dry-run keeps the registry/slot/worktree bookkeeping (cheap, local git) but suppresses the
 # db_clone_command / db_drop_command hooks and marks the result dry_run:true.
 #
+# Handoff: when stop_gate.py handed the loop to a human (loop.stop_before), it left the marker
+# <evidence.root>/handoffs/<key>.json. Teardown then KEEPS the worktree (kept:true) so the recipe's
+# finally cannot delete the uncommitted change. --force tears it down anyway and clears the marker.
+#
 # Environment (all optional): LOOP_APP_ROOT = --app-root default · LOOP_SANDBOX_STATE = a directory
 # whose sandboxes.json becomes the registry (tests) · LOOPS_CFG__ADAPTERS__SANDBOX__CONFIG__<KEY> and
 # LOOPS_CFG__ADAPTERS__AUTH_PROVIDER__CONFIG__<KEY> override single config keys for this process.
@@ -48,7 +52,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../../../.." && pwd)"          # the checkout that holds lib/ and .claude/
 
 cmd="${1:-}"; shift 2>/dev/null || true
-KEY=""; BRANCH=""; TYPE=""; BASE=""; CAP=""; APP_ROOT="${LOOP_APP_ROOT:-}"; DRY=0
+KEY=""; BRANCH=""; TYPE=""; BASE=""; CAP=""; APP_ROOT="${LOOP_APP_ROOT:-}"; DRY=0; FORCE=0
 while [ $# -gt 0 ]; do case "$1" in
   --key)       KEY="$2"; shift 2;;
   --branch)    BRANCH="$2"; shift 2;;
@@ -57,6 +61,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --cap)       CAP="$2"; shift 2;;       # overrides adapters.sandbox.config.max_concurrent
   --app-root)  APP_ROOT="$2"; shift 2;;  # overrides app.repo_dir
   --dry-run)   DRY=1; shift;;
+  --force)     FORCE=1; shift;;   # teardown: remove a handed-off sandbox too
   *) shift;;
 esac; done
 
@@ -67,7 +72,7 @@ if [ "$cmd" != "list" ] && [ -z "$KEY" ] && [ -z "$BRANCH" ]; then
 fi
 
 export SBX_CMD="$cmd" SBX_KEY="$KEY" SBX_BRANCH="$BRANCH" SBX_TYPE="$TYPE" SBX_BASE="$BASE" \
-       SBX_CAP="$CAP" SBX_APP_ROOT="$APP_ROOT" SBX_DRY="$DRY" SBX_REPO_ROOT="$REPO_ROOT" SBX_HERE="$HERE"
+       SBX_CAP="$CAP" SBX_APP_ROOT="$APP_ROOT" SBX_DRY="$DRY" SBX_FORCE="$FORCE" SBX_REPO_ROOT="$REPO_ROOT" SBX_HERE="$HERE"
 exec python3 - <<'PY'
 import json
 import os
@@ -163,8 +168,19 @@ if cmd == "provision":
 if cmd == "teardown":
     # Crash-safe: called from a finally, so it must never raise and never fail the caller. The
     # adapter's teardown is itself idempotent (missing dir / missing entry are not errors).
+    marker = None
+    try:
+        marker = os.path.join(str(stack.evidence_root()), "handoffs", f"{key}.json")
+    except Exception:  # noqa: BLE001 — no evidence root: nothing can have been handed off
+        marker = None
+    if marker and os.path.isfile(marker) and os.environ.get("SBX_FORCE") != "1":
+        J({"ok": True, "key": key, "removed": 0, "kept": True, "reason": "handed-off",
+           "marker": marker, "hint": "a human owns this change; teardown --force removes it"})
+        sys.exit(0)
     try:
         r = sb.teardown(key=key)
+        if marker and os.path.isfile(marker) and not dry:
+            os.remove(marker)
     except AdapterUnavailable as e:
         J({"ok": True, "key": key, "removed": 0, "idempotent": True, "dry_run": dry, "note": e.message})
         sys.exit(0)
