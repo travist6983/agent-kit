@@ -15,6 +15,9 @@ Sources, and nothing else:
   fix.json         dev-fix        is_root_cause, confidence, masking_suspected, feature_flag (v1.5.0),
                                   design_decisions with must_read_reason human-action-required
   git HEAD         the commit the blocks were rendered for
+  git base...HEAD  the change set's migration/schema files (MIGRATION_GLOBS) and what their downgrade
+                   drops, so the Code revert line never claims "no migration" because an adopter's
+                   denylist allows migrations
   deploy adapter   rollback_hint(env) per environment in app.environments (or each --env)
 
 Usage:
@@ -49,6 +52,7 @@ Stdlib + lib.adapters only; no vendor name and no environment name lives here.
 """
 import argparse
 import contextlib
+import fnmatch
 import json
 import os
 import re
@@ -73,6 +77,15 @@ TOKEN_RE = re.compile(r"^[A-Za-z0-9_.:+/→-]{1,64}$")
 NO_ROLLBACK = ("No rollback instructions are configured (the deploy adapter is not available): "
                "ask the deploy owner.")
 HUMAN_ONLY = "Rolling back a deploy is a human action; the loop never does it."
+# The "DB migrations / schema" category of dev-fix/assets/r6-denylist.globs, kept here on its own: an
+# adopter's blast_radius_denylist_globs may allow migrations (an owner decision), and then the R6 scan is
+# clean while a migration is still in the change set. A code revert never undoes an applied migration.
+MIGRATION_GLOBS = ("*/migrations/*", "*/migrate/*", "*/alembic/*", "*schema*snapshot*", "schema.rb",
+                   "structure.sql", "*.prisma", "*.sql")
+DROP_RES = (re.compile(r"drop_table\(\s*['\"]([\w.]+)['\"]"),
+            re.compile(r"\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?[\"`]?([\w.]+)", re.I))
+DROP_COL_RE = re.compile(r"drop_column\(\s*['\"]([\w.]+)['\"]\s*,\s*['\"]([\w.]+)['\"]")
+DOWN_DEF_RE = re.compile(r"^def\s+downgrade\s*\(", re.M)
 
 
 class Fatal(Exception):
@@ -148,6 +161,49 @@ def git_head(repo):
     if r.returncode != 0:
         raise Fatal("git rev-parse HEAD failed: " + r.stderr.decode(errors="replace").strip())
     return r.stdout.decode().strip()
+
+
+def git_out(repo, *args):
+    try:
+        r = subprocess.run(["git", "-C", repo, *args], capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Fatal(f"git {args[0]} failed: {e.__class__.__name__}")
+    if r.returncode != 0:
+        raise Fatal(f"git {args[0]} failed: " + r.stderr.decode(errors="replace").strip())
+    return r.stdout.decode(errors="replace")
+
+
+def is_migration(path):
+    p = path.lower()
+    base = p.rsplit("/", 1)[-1]
+    for g in MIGRATION_GLOBS:
+        if fnmatch.fnmatchcase(p, g) or (g.startswith("*/") and fnmatch.fnmatchcase(p, g[2:])) or \
+                ("/" not in g and fnmatch.fnmatchcase(base, g)):
+            return True
+    return False
+
+
+def migrations_in(repo, base):
+    """[{path, drops}] for the migration/schema files the change set (merge-base..HEAD) adds or changes.
+    `drops` = the tables / columns the file's downgrade removes (a .py file's `def downgrade` body, or a
+    whole down-migration .sql file), so the revert line can say what data a downgrade loses."""
+    mb = git_out(repo, "merge-base", base, "HEAD").strip()
+    names = git_out(repo, "diff", "--name-only", "--diff-filter=d", f"{mb}..HEAD").splitlines()
+    out = []
+    for path in sorted(n for n in names if n and is_migration(n)):
+        text = git_out(repo, "show", f"HEAD:{path}")
+        down = ""
+        m = DOWN_DEF_RE.search(text) if path.lower().endswith(".py") else None
+        if m:
+            down = text[m.end():]
+        elif path.lower().endswith(".sql") and "down" in path.lower().rsplit("/", 1)[-1]:
+            down = text
+        drops = []
+        for rx in DROP_RES:
+            drops += [f"table {t}" for t in rx.findall(down)]
+        drops += [f"column {t}.{c}" for t, c in DROP_COL_RE.findall(down)]
+        out.append({"path": path, "drops": list(dict.fromkeys(drops))})
+    return out
 
 
 def default_branch():
@@ -376,7 +432,7 @@ def risk_block(intake, pre_pr, fix):
     return "\n".join(lines) + "\n"
 
 
-def revert_block(ff, base, commit, pre_pr, fix, hints):
+def revert_block(ff, base, commit, pre_pr, fix, hints, migrations=()):
     lines = [HEADINGS["revert_block"], ""]
     if ff is None:
         lines.append("- Feature flag: No feature flag is recorded for this change.")
@@ -388,12 +444,25 @@ def revert_block(ff, base, commit, pre_pr, fix, hints):
         else:
             lines.append(f"- Feature flag: turning {code(ff['name'])} off undoes only part of this change; "
                          f"also revert the code.{how}")
-    s = (f"- Code: revert this PR's merge commit on {code(base)} (the change is commit "
-         f"`{commit[:12]}`); ")
     facts = obj(obj(pre_pr, "risk"), "facts")
     hits = facts.get("denylist_hits") if "denylist_hits" in facts else None
+    if migrations:
+        drops = [d for m in migrations for d in m["drops"]]
+        s = (f"- Code: the change set includes migration {items([m['path'] for m in migrations])}, which a code "
+             f"revert does not undo: downgrade it first, then revert this PR's merge commit on {code(base)} "
+             f"(the change is commit `{commit[:12]}`).")
+        if drops:
+            s += f" The downgrade drops {items(drops)}: export that data before downgrading."
+        s += " "
+    else:
+        s = (f"- Code: revert this PR's merge commit on {code(base)} (the change is commit "
+             f"`{commit[:12]}`); ")
     if not isinstance(hits, list):
-        s += "the R6 scan of the change set is not recorded here."
+        s += ("The R6 scan of the change set is not recorded here." if migrations else
+              "the R6 scan of the change set is not recorded here.")
+    elif not hits and migrations:
+        s += ("No secret, auth, infra or CI file is in the change set (R6 scan clean: this repo's denylist "
+              "allows migrations).")
     elif not hits:
         s += "no migration, secret, auth, infra or CI file is in the change set (R6 scan clean)."
     else:
@@ -455,13 +524,14 @@ def render(a):
     ff = feature_flag_of(docs["fix"])
     key = a.key or next((d["key"] for d in docs.values() if d and isinstance(d.get("key"), str)), None)
     hints = rollback_hints(environments(a.env))
-    revert, manual, rollback = revert_block(ff, base, commit, docs["pre_pr"], docs["fix"], hints)
+    migrations = migrations_in(a.repo, base)
+    revert, manual, rollback = revert_block(ff, base, commit, docs["pre_pr"], docs["fix"], hints, migrations)
     out = {"ok": True, "commit": commit, "base": base, "key": key,
            "testing_block": testing_block(docs["verify"], docs["regression"], docs["pre_pr"]),
            "risk_block": risk_block(docs["intake"], docs["pre_pr"], docs["fix"]),
            "revert_block": revert,
            "sources": {n: ("present" if docs[n] is not None else "absent") for n in SOURCES},
-           "feature_flag": ff, "manual_steps": manual, "rollback": rollback}
+           "feature_flag": ff, "manual_steps": manual, "rollback": rollback, "migrations": migrations}
     if a.out:
         try:
             with open(a.out, "w", encoding="utf-8") as fh:

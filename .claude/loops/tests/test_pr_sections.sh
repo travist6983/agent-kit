@@ -303,6 +303,22 @@ rc "check non-git" 2
 ( cd "$R" && printf 'c\n' > a.py && git commit -qam later )
 body ok; chk; rc "check stale" 1; [ "$(f stale)" = true ] && ok || bad "stale flag"
 
+# ---- (p) a migration the adopter's denylist allows: the Code line names it, never "no migration" ----
+M="$ROOT/mrepo"
+( mkdir -p "$M" && cd "$M" && git init -q -b main && git config user.email t@t && git config user.name t
+  printf 'a\n' > a.py && git add -A && git commit -qm base && git checkout -qb feature/PROJ-123-x
+  mkdir -p backend/migrations/versions
+  printf 'def upgrade():\n    op.create_table("events")\n\n\ndef downgrade():\n    op.drop_column("messages", "flag")\n    op.drop_table("events")\n' \
+    > backend/migrations/versions/0002_events.py
+  git add -A && git commit -qm mig )
+OUT=$(python3 "$PS" render --evid-dir "$E" --repo "$M" --key PROJ-123 2>/dev/null); RC=$?; rc "migration render" 0
+has "migration" revert_block 'includes migration `backend/migrations/versions/0002_events.py`'
+has "migration" revert_block "downgrade it first, then revert this PR's merge commit"
+has "migration" revert_block 'drops `table events`, `column messages.flag`: export that data before downgrading.'
+has "migration" revert_block "this repo's denylist allows migrations"
+if printf '%s' "$OUT" | python3 -c 'import sys,json;sys.exit("no migration" in json.load(sys.stdin)["revert_block"])'; then ok; else bad "migration: still says no migration"; fi
+[ "$(printf '%s' "$OUT" | python3 -c 'import sys,json;print(json.load(sys.stdin)["migrations"][0]["path"])')" = backend/migrations/versions/0002_events.py ] && ok || bad "migrations[] path"
+
 # ---- (o) tripwire: no hard-coded environment name, no outward call ----------------------------------
 # (vendor names are guarded repo-wide by test_no_leaks.sh, which this file must not trip itself)
 if grep -nE 'urllib|http\.client|requests|socket' "$PS" >/dev/null; then
