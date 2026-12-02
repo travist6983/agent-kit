@@ -32,6 +32,16 @@ ok "a second init refuses without --force" "! '$CLI' init '$TMP/My_Shop' >/dev/n
 ok "doctor fails while app.url is unset" "[ $rc -eq 1 ] && grep -q 'FAIL  app.url' '$TMP/doctor.txt'"
 ok "doctor reads the overlay config" "grep -q 'ok    config from the overlay' '$TMP/doctor.txt'"
 ok "list shows the project" "'$CLI' list | grep -q '^my-shop'"
+# run: the session is told its project, config and repo up front (AGENT_KIT_CLAUDE stands in for claude)
+printf '#!/bin/sh\nfor a in "$@"; do printf "%%s\\n" "$a"; done\necho "PROJECT=$AGENT_KIT_PROJECT PWD=$PWD"\n' > "$TMP/fake-claude"
+chmod +x "$TMP/fake-claude"
+AGENT_KIT_CLAUDE="$TMP/fake-claude" "$CLI" run my-shop --model x > "$TMP/run.txt" 2>/dev/null
+ok "run passes the caller's args through" "grep -qx -- '--model' '$TMP/run.txt'"
+ok "run briefs the session with its project" "grep -q 'The target project is my-shop' '$TMP/run.txt'"
+ok "run names the overlay config and repo" "grep -q '$TMP/overlay/projects/my-shop/stack.config.json' '$TMP/run.txt' && grep -q 'Target repo (app.repo_dir): $TMP/My_Shop' '$TMP/run.txt'"
+ok "run sets AGENT_KIT_PROJECT and opens in the kit" "grep -q 'PROJECT=my-shop PWD=$KIT' '$TMP/run.txt'"
+AGENT_KIT_CLAUDE="$TMP/fake-claude" "$CLI" run my-shop --append-system-prompt mine > "$TMP/run2.txt" 2>/dev/null
+ok "a caller's own system prompt is left alone" "! grep -q 'The target project is' '$TMP/run2.txt'"
 unset AGENT_KIT_OVERLAY
 ok "no overlay is a clear error" "! '$CLI' list >/dev/null 2>&1"
 

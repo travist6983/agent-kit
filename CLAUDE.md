@@ -16,6 +16,12 @@ through the adapter layer in `lib/adapters/`, configured once in
 `.claude/loops/stack.config.json`. The brain seam (`qa-kb`) runs on a shared Postgres +
 pgvector database named in `.claude/loops/kb.config.json`; see "The knowledge brain" below.
 
+**Which project a session is for.** A session opened by `agent-kit run <project>` works on that
+project: `$AGENT_KIT_PROJECT` names it, and its config is
+`$AGENT_KIT_OVERLAY/projects/<project>/stack.config.json`. Read config through
+`lib.adapters.config` (it resolves that file), not `.claude/loops/stack.config.json`, which is the
+kit's example. Ask which project only when `$AGENT_KIT_PROJECT` is unset.
+
 ## The governing philosophy — non-negotiable
 
 This is **loop engineering**: *self-improvement is loop evolution, not model evolution.*

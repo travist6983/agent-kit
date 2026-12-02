@@ -312,8 +312,35 @@ def cmd_run(a, extra) -> int:
     claude = os.environ.get("AGENT_KIT_CLAUDE", "claude")
     print(f"agent-kit: loops session for {project} (kit {KIT})", file=sys.stderr)
     os.chdir(KIT)
-    os.execvpe(claude, [claude, *extra], project_env(project))
+    args = [claude, *extra]
+    if not any(x.startswith("--append-system-prompt") or x.startswith("--system-prompt") for x in extra):
+        args += ["--append-system-prompt", session_brief(project)]
+    os.execvpe(claude, args, project_env(project))
     return 0
+
+
+def session_brief(project: str) -> str:
+    """What a loops session must know before its first step: the project it was opened for and the
+    config that project resolves to. Without it the session sees only the kit's own example config
+    (.claude/loops/stack.config.json) and asks which project, or worse, uses the example."""
+    cfg_path = overlay() / "projects" / project / "stack.config.json"
+    try:
+        cfg = json.loads(cfg_path.read_text())
+    except (OSError, ValueError):
+        cfg = {}
+    app = cfg.get("app") or {}
+    ev = (cfg.get("evidence") or {}).get("root") or "runs"
+    ev_path = Path(ev) if os.path.isabs(ev) else cfg_path.parent / ev
+    return (
+        f"This is an agent-kit loops session opened by `agent-kit run {project}`. "
+        f"The target project is {project} (AGENT_KIT_PROJECT={project}); do not ask which project. "
+        f"Its config is {cfg_path.resolve()} (AGENT_KIT_OVERLAY + AGENT_KIT_PROJECT resolve to it). "
+        f"Target repo (app.repo_dir): {app.get('repo_dir') or 'unset'}. "
+        f"Evidence root (evidence.root): {ev_path.resolve()}. "
+        "Read config through lib.adapters.config (load_config / cfg) or that file, never the kit's "
+        ".claude/loops/stack.config.json, which is only an example. "
+        f"Every evidence path you hand a script or subagent is absolute, under the evidence root above."
+    )
 
 
 def cmd_list(a) -> int:
