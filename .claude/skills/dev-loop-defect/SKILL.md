@@ -118,7 +118,8 @@ python3 scripts/recipe_router.py --stage <stage> --result <result> --attempt <n>
 5. **`qa-regression`** → `green` advances; `same-area-regression` / `blocked-build` → re-fix;
    `unrelated-break` → **escalate immediately**; `blocked-environment` / `blocked-slice-empty` → escalate;
    quarantined flakes don't block (R7).
-6. **`infra-ship`** → preflight checks the **R9 kill-switch** first (halt if paused). Opens the pull
+6. **Human handoff:** before `infra-ship` runs, call `stop_gate.py --before infra-ship` (recipe-engine.md, *Human handoff*); exit 3 ends the loop here with the change left uncommitted in the kept sandbox.
+   **`infra-ship`** → preflight checks the **R9 kill-switch** first (halt if paused). Opens the pull
    request through the `vcs_host` adapter with the story in the description. A review-comment thread
    (`vcs_host.post_review_comment`) goes up **only** for a must-read item — the reviewer must act on it
    before merge — through `infra-ship`'s capped `select_pr_threads.py`; most PRs get none. Caveats,

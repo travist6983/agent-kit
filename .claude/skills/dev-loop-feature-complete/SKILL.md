@@ -149,6 +149,9 @@ After **each** stage, call `recipe_router.py` with the stage result, the attempt
 cap (`--max`), the spend (`--budget-spent`, compared against `loop-limits.json` `r5_budget`) and the
 `global_pause` flag read through `qa-kb`, and act on its verdict.
 
+## Human handoff
+**Human handoff:** before `stage` runs, call `stop_gate.py --before stage` (recipe-engine.md, *Human handoff*); exit 3 ends the loop here with the change left uncommitted in the kept sandbox.
+
 ## The pre-PR gate
 - **`dev-pre-pr` before ship**, with `review_gate.py --require-review` (this recipe has a review stage, so a missing or unchecked review.json blocks). The readiness gate: it reconciles this loop's `regression.json` (and
   `review.json`, where the recipe ran one) **by freshness**, runs the deterministic conventions scan

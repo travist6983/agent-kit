@@ -102,6 +102,9 @@ its verdict is `inconclusive`, which the router escalates with a prod-confirm ha
   posture while the brain's `staging_only` flag is set (until R2/R5/R6/R9 are verified) — is exactly
   the shared engine.
 
+## Human handoff
+**Human handoff:** before `infra-ship` runs, call `stop_gate.py --before infra-ship` (recipe-engine.md, *Human handoff*); exit 3 ends the loop here with the change left uncommitted in the kept sandbox.
+
 ## The pre-PR gate
 - **`dev-pre-pr` before ship**, with `review_gate.py --require-review` (this recipe has a review stage, so a missing or unchecked review.json blocks). The readiness gate: it reconciles this loop's `regression.json` (and
   `review.json`, where the recipe ran one) **by freshness**, runs the deterministic conventions scan

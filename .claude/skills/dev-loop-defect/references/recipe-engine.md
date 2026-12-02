@@ -376,6 +376,25 @@ python3 .claude/skills/dev-escalate/scripts/post_escalation.py --task-dir "$TASK
 
 Without `--authorize` the post is a dry run that records what would have been delivered.
 
+## Human handoff — `loop.stop_before` (run BEFORE every outward stage)
+
+Some adopters let a loop fix and prove a change but not commit or push it: a human reviews the sandbox,
+commits and pushes. `loop.stop_before` in stack.config.json names the first stage the loop must not run
+(`dev-pre-pr` · `infra-ship` · `stage` · `infra-prod-verify`; unset = no handoff). Immediately before each
+of those stages, every recipe runs the gate:
+
+```bash
+python3 <agents-repo>/.claude/skills/dev-loop-defect/scripts/stop_gate.py --before <stage> \
+  --key "$KEY" --sandbox-key "$SANDBOX_KEY" --sandbox-dir "$SANDBOX_DIR" --evid "$EVID_ROOT/$KEY"
+# 0 continue · 3 HANDOFF · 1 could not save the change → escalate (never advance)
+```
+
+On **3 (handoff)** the loop ends successfully at that point: no commit, no push, no PR. The gate saved
+`handoff.patch` + `handoff.json` under the ticket's evidence and left a marker that makes
+`infra-worktree teardown` **keep** the sandbox, so the recipe's `finally` stays unconditional and the
+work is not lost. The run report opens with the handoff: the sandbox dir, the patch path, the diffstat,
+and the verdicts that gated it. An unknown `stop_before` value fails closed (handoff).
+
 ## Safety envelope (while `staging_only` is set)
 Prod shipping is disabled until R2/R5/R6/R9 are verified. Recipes run **staging-only / dry-run** — up to
 `infra-ship`'s PR assembly, **no prod deploy** — until a human clears the `staging_only` flag in the brain
