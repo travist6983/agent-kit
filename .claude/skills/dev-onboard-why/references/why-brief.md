@@ -20,10 +20,11 @@ Write `<evid>/cards/<id>.why.json` matching `contracts/dev-onboard-card.json` wi
 Every claim:
 - has `kind: "why"`, an id `<id>.w<n>` and `area: "<id>"`
 - with `source: "record"`: says what the authors wrote, close to their words, and cites the
-  `commit:<sha>`, `pr:<n>` or `doc:<path>` it came from; `confidence: "certain"` only when the text
-  states it outright, otherwise `likely`
+  `commit:<sha>`, `pr:<n>` or `doc:<path>` it came from, with `evidence: "pointed"` (never `said`);
+  `confidence: "certain"` only when the text states it outright, otherwise `likely`
 - with `source: "inference"`: says a reason the record implies but never states, with
-  `confidence` `likely` or `guessing` (never `certain`), citing what it is inferred from if anything
+  `confidence` `likely` or `guessing` (never `certain`) and `evidence: "said"`, citing what it is
+  inferred from if anything
 - keeps the authors' hedges ("for now", "until") and names no people
 
 Questions a newcomer would ask that the record does not answer go in `gaps`, as plain questions. Do

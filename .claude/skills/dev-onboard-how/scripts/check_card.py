@@ -89,6 +89,9 @@ def check(repo, card, expect_area=None, expect_lens=None):
             elif source == "record":
                 if not refs:
                     errors.append("%s: a claim from the record cites the record (commit:, pr:, doc:)" % cid)
+                if ev == "said":
+                    errors.append("%s: evidence 'said' is only for an inference; a claim from the record "
+                                  "points at its ref, so its evidence is 'pointed'" % cid)
             else:
                 errors.append("%s: a why claim's source is record or inference, not %r" % (cid, source))
         for r in refs:
