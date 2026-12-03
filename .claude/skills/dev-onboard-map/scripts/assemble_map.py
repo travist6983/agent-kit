@@ -5,15 +5,18 @@ The map (contracts/dev-onboard-map.json) is what the quiz's examiner answers fro
 brain write-back promotes from, so its assembly is deterministic: the model's judgment arrives as
 data (cards, and one architect.json), and this script merges it the same way every time.
 
-  * areas come from survey.json, renamed, merged and described by architect.json
+  * areas come from survey.json, renamed, merged and described by architect.json; a claim in a
+    merged area is <new>.<survey id>-<suffix> (core.members-h1), so its origin is in its id
   * claims are the union of every card's claims plus the architect's own (owner and rule claims
     that span areas); a card in `correct` mode removes the claims it lists in drops[]
   * with --prior (a relearn round), the prior map's claims stay unless a newer card replaces
-    them: a `fresh` card replaces every claim of its area and lens, any other mode adds and
-    replaces by id. A claim that comes through unchanged (same id, text and cites) keeps its
-    verified_round; a changed one starts unverified again, because the quiz has not tested it
+    them: a `fresh` card replaces every claim its own survey area made through its lens (never a
+    sibling's in a merged area), any other mode adds and replaces by id. A claim that comes
+    through unchanged (same id, text and cites) keeps its verified_round; a changed one starts unverified again, because the quiz has not tested it
   * commands are copied from the survey (the first declared command per purpose), never invented
-  * open_questions are every card's gaps plus the architect's, each tagged with its area
+  * open_questions are the prior map's, every card's gaps and the architect's, each card gap
+    tagged with its area
+  * two cards of one run that write the same claim id are refused (exit 2), never merged
 
 architect.json (written by the dev-onboard-map agent; every key optional):
   {"summary": "...",
@@ -84,18 +87,40 @@ def area_mapping(survey, arch):
     return rename, out
 
 
-def rehome(claim, rename, taken):
-    """Move a claim to its renamed or merged area, keeping its id stable when it can."""
+def sources_of(survey, rename):
+    """new map id -> the survey ids folded into it, in survey order."""
+    src = {}
+    for a in survey.get("areas", []):
+        src.setdefault(rename.get(a["id"], a["id"]), []).append(a["id"])
+    return src
+
+
+def rehome(claim, rename, sources):
+    """Move a claim to its renamed or merged area. The id is a function of the claim alone, so
+    it is the same in every round: a plain rename keeps the suffix (members.h1 -> people.h1);
+    a merged area always names the survey area a claim came from (members.h1 -> core.members-h1),
+    so two cards folded into one area never collide and a relearn can find its own claims."""
     c = {k: claim[k] for k in CLAIM_KEYS if k in claim}
     old = c.get("area")
     new = rename.get(old, old)
-    if new != old:
-        suffix = c["id"].split(".", 1)[1] if "." in c["id"] else c["id"]
-        cid = "%s.%s" % (new, suffix)
-        if cid in taken:
-            cid = "%s.%s-%s" % (new, old, suffix)
-        c["id"], c["area"] = cid, new
+    suffix = c["id"].split(".", 1)[1] if "." in c["id"] else c["id"]
+    if len(sources.get(new, [])) > 1:
+        c["id"] = "%s.%s-%s" % (new, old, suffix)
+    elif new != old:
+        c["id"] = "%s.%s" % (new, suffix)
+    c["area"] = new
     return c
+
+
+def origin_of(claim_id, area, sources):
+    """The survey area a map claim came from (None for an architect claim). Inverse of rehome."""
+    suffix = claim_id.split(".", 1)[1] if "." in claim_id else claim_id
+    srcs = sources.get(area, [])
+    if "-" in suffix:
+        head = suffix.rsplit("-", 1)[0]
+        if head in srcs:
+            return head
+    return srcs[0] if len(srcs) == 1 else None
 
 
 def lens_of(claim_id):
@@ -113,12 +138,15 @@ def assemble(a):
     arch = load(a.architect) if a.architect else {}
     prior = load(a.prior) if a.prior else None
     rename, areas = area_mapping(survey, arch)
+    sources = sources_of(survey, rename)
     area_ids = {x["id"] for x in areas}
 
-    cards = []
+    cards, card_paths = [], []
     for p in sorted(glob.glob(os.path.join(a.cards, "*.how.json")) +
                     glob.glob(os.path.join(a.cards, "*.why.json"))):
         cards.append(load(p))
+        card_paths.append(os.path.basename(p))
+    survey_ids = {x["id"] for x in survey.get("areas", [])}
 
     claims = {}  # id -> claim, insertion-ordered
     prior_by_id = {}
@@ -129,25 +157,49 @@ def assemble(a):
 
     dropped = set()
     gaps = []
-    for card in cards:
+    written_by = {}  # claim id -> the card in this run that wrote it
+    for card, card_path in zip(cards, card_paths):
         lens, mode = card.get("lens"), card.get("mode", "fresh")
-        area = rename.get(card.get("area"), card.get("area"))
+        src = card.get("area")
+        area = rename.get(src, src)
         if mode == "fresh":
+            # a fresh card replaces what its own survey area said through its lens, never what a
+            # sibling folded into the same merged area said
             for cid in [k for k, c in claims.items()
-                        if c.get("area") == area and lens_of(k) == lens]:
+                        if c.get("area") == area and lens_of(k) == lens
+                        and origin_of(k, area, sources) == src]:
                 claims.pop(cid)
         for d in card.get("drops") or []:
             did = d.get("id")
+            if did not in claims and did:
+                did = rehome({"id": did, "area": did.split(".", 1)[0]}, rename, sources)["id"]
             if did in claims:
                 claims.pop(did)
                 dropped.add(did)
         for c in card.get("claims") or []:
-            nc = rehome(c, rename, claims)
+            if src not in survey_ids and src in area_ids:
+                # a relearn card written against a map area (a merged or renamed one): its ids
+                # are map ids already
+                nc = {k: c[k] for k in CLAIM_KEYS if k in c}
+            else:
+                nc = rehome(c, rename, sources)
+            if nc["id"] in written_by:
+                # two cards of one run wrote the same id: the later one would silently replace the
+                # earlier. Refuse, so the readers' id blocks get fixed instead.
+                raise ValueError("claim %s is written by two cards: %s and %s"
+                                 % (nc["id"], written_by[nc["id"]], card_path))
+            written_by[nc["id"]] = card_path
             claims[nc["id"]] = nc
         for g in card.get("gaps") or []:
             gaps.append("[%s] %s" % (area, g))
     for c in arch.get("claims") or []:
-        nc = rehome(c, rename, claims)
+        if c.get("id") in dropped:
+            continue  # a relearn card found the code contradicts it; the lens may not re-add it
+        # the lens writes in map ids already (<area>.a<n>); only a survey id it used is renamed
+        if c.get("area") in area_ids:
+            nc = {k: c[k] for k in CLAIM_KEYS if k in c}
+        else:
+            nc = rehome(c, rename, sources)
         claims[nc["id"]] = nc
 
     kept = 0
@@ -170,7 +222,8 @@ def assemble(a):
             commands[p] = cmd["run"]
 
     open_q = []
-    for q in gaps + list(arch.get("open_questions") or []):
+    # a relearn round adds to what is still unknown; it never forgets the earlier rounds' questions
+    for q in list((prior or {}).get("open_questions") or []) + gaps + list(arch.get("open_questions") or []):
         if q not in open_q:
             open_q.append(q)
 

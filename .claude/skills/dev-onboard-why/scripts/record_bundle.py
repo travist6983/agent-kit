@@ -9,6 +9,8 @@ fast, so this script collects the parts that touch one area and nothing else:
     subject, a trimmed body and the pull request numbers it mentions ("#123", "Merge pull
     request #123", "(#123)"); the first commit to add each path is always kept, because that
     is where intent is usually stated
+  * the mainline merge commits that brought changes to those paths, when they name a pull
+    request: a path-limited log leaves merges out, and on some hosts they are the PR record
   * decision docs (ADRs, RFCs, docs/decisions) that mention the area's id or one of its paths,
     or that the area's own files point at
   * whether history is shallow, so a thin record is reported as thin, not as "no reasons"
@@ -76,6 +78,14 @@ def bundle(a):
         paths = [p.rstrip("/") or "." for p in a.paths]
         recent = parse_log(git(repo, "log", "-n", str(a.limit), "--format=" + FMT, "--", *paths),
                            a.body_chars)
+        # a path-limited log hides merge commits (history simplification), and on a host whose
+        # merge commits are the only pull-request record ("Pull request #786: ...") that loses
+        # every PR. The mainline's merges that brought changes to these paths carry them.
+        merges = [r for r in parse_log(git(repo, "log", "--first-parent", "--merges", "-n",
+                                           str(a.limit), "--format=" + FMT, "--", *paths),
+                                       a.body_chars) if r["prs"]]
+        for r in merges:
+            r["merge"] = True
         firsts = []
         for p in paths:
             # the oldest commit that added a file here. (git applies -n before --reverse and
@@ -85,7 +95,7 @@ def bundle(a):
                 firsts += parse_log(git(repo, "log", "-1", "--format=" + FMT, adds[-1]),
                                     a.body_chars)
         seen, merged = set(), []
-        for row in recent + firsts:
+        for row in recent + firsts + merges:
             if row["sha"] in seen:
                 continue
             seen.add(row["sha"])

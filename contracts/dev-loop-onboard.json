@@ -119,6 +119,15 @@
               "type": "string"
             },
             "description": "The lost questions' text, so the reader knows what to look for."
+          },
+          "card": {
+            "type": "string",
+            "description": "Where this job's reader writes its card, relative to the run directory: cards/<area>.r<round>-<job>.<lens>.json. One file per job, so parallel readers on one area never overwrite each other. Absent for a resurvey job."
+          },
+          "claim_ids_from": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The reader numbers its new claims from here (<area>.h<n> or <area>.w<n>, n >= this). A block of 100 per job, unique across rounds, so two jobs never write the same claim id. Absent for a resurvey job."
           }
         }
       }

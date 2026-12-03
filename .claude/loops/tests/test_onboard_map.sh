@@ -100,8 +100,26 @@ arch = copy.deepcopy(ARCH); arch["merge"] = {"core": ["invoices", "members"]}
 m2 = assemble([HOW, WHY], arch)
 ck("merged area", [a["id"] for a in m2["areas"]], ["entry", "core"])
 ck("merged paths", next(a for a in m2["areas"] if a["id"] == "core")["paths"], ["app/invoices/", "app/members/"])
-ck("claims rehomed", ids(m2)[:2], ["core.h1", "core.h2"])
+ck("claims rehomed, origin in the id", ids(m2)[:2], ["core.invoices-h1", "core.invoices-h2"])
 ck("edge follows the merge", next(a for a in m2["areas"] if a["id"] == "entry")["depends_on"], ["core"])
+
+# 2b. two fresh cards folded into one area both survive, and a relearn of one leaves the other
+mem = copy.deepcopy(HOW); mem["area"] = "members"
+for c in mem["claims"]:
+    c["area"] = "members"; c["id"] = c["id"].replace("invoices.", "members.")
+m2b = assemble([HOW, mem], arch)
+arch2b = copy.deepcopy(arch); arch2b["claims"] = [dict(ARCH["claims"][0], id="core.a1", area="core")]
+ck("a lens claim in a merged area keeps its id", "core.a1" in ids(assemble([HOW], arch2b)), True)
+ck("siblings in a merged area both survive", sorted(i for i in ids(m2b) if ".invoices-h" in i or ".members-h" in i),
+   sorted(["core.invoices-h%d" % k for k in range(1, 5)] + ["core.members-h%d" % k for k in range(1, 5)]))
+prior2b = {k: v for k, v in m2b.items() if not k.startswith("_")}
+one = copy.deepcopy(HOW); one["claims"] = [HOW["claims"][0]]
+m2c = assemble([one], arch, prior2b)
+ck("a fresh relearn replaces only its own origin", sorted(i for i in ids(m2c) if "-h" in i),
+   ["core.invoices-h1"] + ["core.members-h%d" % k for k in range(1, 5)])
+dropc = copy.deepcopy(HOW); dropc.update(mode="correct", claims=[], drops=[{"id": "invoices.h2", "reason": "x"}])
+m2d = assemble([dropc], arch, prior2b)
+ck("a drop by card id finds its merged claim", "core.invoices-h2" in ids(m2d), False)
 
 # 3. relearn: verified survives only when unchanged; drops are removed
 prior = copy.deepcopy({k: v for k, v in m.items() if not k.startswith("_")})
@@ -111,13 +129,17 @@ for c in prior["claims"]:
 fix = copy.deepcopy(HOW)
 fix.update(mode="correct", focus=["invoices.h3"], drops=[{"id": "invoices.h3", "reason": "get() copies the row", "replaced_by": "invoices.h5"}],
            claims=[dict(HOW["claims"][2], id="invoices.h5", text="get() hands back a copy; only update() changes the stored row.")])
+prior["open_questions"] = prior["open_questions"] + ["[invoices] a question only an earlier round asked"]
 m3 = assemble([fix], ARCH, prior)
 ck("dropped claim gone", "invoices.h3" in ids(m3), False)
+ck("a relearn keeps the prior map's open questions", set(prior["open_questions"]) <= set(m3["open_questions"]), True)
 ck("replacement added", "invoices.h5" in ids(m3), True)
 ck("unchanged claim keeps its round", claim(m3, "invoices.h1")["verified_round"], 1)
 ck("new claim starts unverified", claim(m3, "invoices.h5")["verified_round"], None)
 ck("why claims untouched by a how relearn", claim(m3, "invoices.w1")["verified_round"], 1)
 ck("stats count it", (m3["_stats"]["dropped"], m3["_stats"]["kept_verified"]), (1, 3))
+dropa = copy.deepcopy(HOW); dropa.update(mode="correct", claims=[], drops=[{"id": "entry.a1", "reason": "x"}])
+ck("a dropped lens claim is not re-added by the lens", "entry.a1" in ids(assemble([dropa], ARCH, prior)), False)
 
 # 4. an edited claim starts over; a fresh card replaces only its own lens
 edit = copy.deepcopy(HOW); edit["mode"] = "deepen"
@@ -128,6 +150,21 @@ fresh = copy.deepcopy(HOW); fresh["claims"] = [HOW["claims"][0]]
 m5 = assemble([fresh], ARCH, prior)
 ck("fresh how card replaces the area's how claims", [i for i in ids(m5) if i.startswith("invoices.h")], ["invoices.h1"])
 ck("and leaves its why claims", [i for i in ids(m5) if i.startswith("invoices.w")], ["invoices.w1", "invoices.w2"])
+
+# 4b. two cards of one run that write the same claim id are refused, not silently merged
+twin = copy.deepcopy(HOW); twin["mode"] = "deepen"
+d = os.path.join(TMP, "twins", "cards"); os.makedirs(d)
+json.dump(HOW, open(os.path.join(d, "invoices.how.json"), "w"))
+json.dump(twin, open(os.path.join(d, "invoices.r2-00.how.json"), "w"))
+p = subprocess.run([sys.executable, AM, "--survey", SURVEY, "--cards", d, "--out", os.path.join(TMP, "twins", "map.json")],
+                   capture_output=True, text=True)
+ck("a claim id from two cards is refused", (p.returncode, "written by two cards" in p.stdout), (2, True))
+
+# 4c. a relearn card written against a merged map area keeps its ids
+mapcard = copy.deepcopy(HOW); mapcard.update(area="core", mode="missing")
+mapcard["claims"] = [dict(HOW["claims"][0], id="core.h20001", area="core")]
+m4c = assemble([mapcard], arch, prior2b)
+ck("a map-area relearn claim keeps its id", "core.h20001" in ids(m4c), True)
 
 # 5. a claim for an area the survey does not have is bad input
 stray = copy.deepcopy(HOW); stray["area"] = "billing"

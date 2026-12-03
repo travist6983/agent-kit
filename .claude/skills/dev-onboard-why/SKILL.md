@@ -45,7 +45,8 @@ It writes one card per area and checks it.
 
 - `REPO` (read only), `SURVEY`, `AREA`, `MODE` (`fresh`, or `missing` for a why-gap with `FOCUS`
   holding the lost questions).
-- Output: `<evidence.root>/onboard/<project>/cards/<area>.why.json`, plus the bundle at
+- Output: `<evidence.root>/onboard/<project>/cards/<area>.why.json` (on a relearn, the job's `card`
+  path, with claim numbers from its `claim_ids_from`), plus the bundle at
   `cards/<area>.record.json`.
 
 ## Procedure

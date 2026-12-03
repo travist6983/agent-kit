@@ -47,5 +47,6 @@ question, not a claim.
   stage working file by file.
 
 Claim ids follow their area: `app.h2` becomes `entry.h2` after a rename, and `members.h1` becomes
-`core.h1` after a merge (or `core.members-h1` if `core.h1` is taken). Keep renames stable between
+`core.members-h1` after a merge: a merged area's ids always name the survey area each claim came
+from, so sibling cards never collide and a relearn replaces only its own claims. Keep renames stable between
 rounds, or carried-over quiz questions will name ids the map no longer has.
