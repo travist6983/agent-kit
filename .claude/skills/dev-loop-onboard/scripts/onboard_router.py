@@ -8,7 +8,8 @@ It reads the round's quiz.json and the round before it, and returns exactly one 
   write-back     the map passed
   requiz         the round was blocked in a way a fresh role can fix; quiz again, relearn nothing
   relearn        the map lost questions; run the per-area jobs, reassemble, quiz again
-  stop-stagnant  a question was lost this round and last round for the same reason
+  stop-stagnant  a question was lost this round and last round for the same reason (only when
+                 the last round failed: a blocked last round had no relearn after it)
   stop-rounds    out of rounds; hand back what is still unknown
   escalate       blocked in a way another quiz cannot fix, or blocked twice for the same reason
 
@@ -169,7 +170,10 @@ def route(a):
     # status == fail
     lost_now = lost(quiz)
     r["carryover"] = [q["id"] for q in lost_now]
-    if prior:
+    # Stagnation means a relearn ran between the two rounds and changed nothing. A blocked prior
+    # was a requiz on an unchanged map, so no relearn sat between it and this round: comparing
+    # against it would stop the loop on questions nothing has yet tried to fix.
+    if prior and prior.get("status") == "fail":
         before = {q["id"]: q.get("failure_class") for q in lost(prior)}
         r["stagnant"] = [q["id"] for q in lost_now if before.get(q["id"]) == q["failure_class"]]
     if any(q.get("failure_class") == "outside-map" for q in quiz.get("questions", [])):
