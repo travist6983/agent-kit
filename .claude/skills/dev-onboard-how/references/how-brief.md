@@ -36,5 +36,9 @@ In `correct` mode: re-read what each focus claim cites. For each one the code co
 mode: add claims for the focus topics only. In `deepen` mode: replace broad cites with exact lines
 and walk the flows.
 
+Scratch: any helper script you write goes only in `<scratch>/<id>-how/` (create it), never a
+shared scratch file and never another reader's folder. Readers run in parallel; a shared script
+lets one reader's retry rewrite another reader's card.
+
 When done, run `check_card.py` on your card and fix what it reports. Reply with one line: the card
 path, the claim count and the gap count.

@@ -99,6 +99,10 @@ r = route(quiz("fail", 2, lost6), quiz("fail", 1, lost6))
 ck("lost twice the same way stops", (r["action"], r["stagnant"]), ("stop-stagnant", ["q6"]))
 r = route(quiz("fail", 2, lost6), quiz("fail", 1, [qn("q6", "members", "vague")]))
 ck("a different class is progress, not stagnation", r["action"], "relearn")
+blocked_prior = quiz("blocked", 1, lost6, blocked_reason="examiner-not-blind")
+r = route(quiz("fail", 2, lost6), blocked_prior)
+ck("a blocked prior is not stagnation: no relearn ran after it", (r["action"], r["stagnant"]),
+   ("relearn", []))
 
 # 4. each failure class picks its job
 r = route(quiz("fail", 1, [qn("q1", "invoices", "wrong", claims=["invoices.c1", "invoices.c2"])]))

@@ -65,7 +65,9 @@ from `stack.config.json`, default `runs`). Files on disk are the source of truth
 2. **Survey.** `dev-onboard-survey` (a script, no model). Log the area cut with `decide.py`.
 3. **How ∥ why.** For every area, spawn one `dev-onboard-how` agent and one `dev-onboard-why` agent
    **in one batch**, as `Agent` calls, never `Skill`: neither reads the other's output, and a fresh
-   context per reader keeps one area's guesses out of the next. Each card must pass `check_card.py`
+   context per reader keeps one area's guesses out of the next. Give each reader its own scratch
+   folder (`<scratch>/<area>-<lens>/`): parallel readers that share a helper script overwrite each
+   other's cards. Each card must pass `check_card.py`
    before it counts; a card that fails twice is logged and the area goes into the map as a gap.
 4. **Map.** `dev-onboard-map`: the architect agent writes `architect.json`, then `assemble_map.py`
    and `check_map.py`. A map with lint errors never reaches the quiz. On a later round, pass the last

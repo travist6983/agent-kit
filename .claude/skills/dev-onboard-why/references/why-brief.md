@@ -33,5 +33,9 @@ not fill them with a plausible story: an honest gap tells the next engineer to a
 If the bundle says the history is shallow or capped, say so in `gaps` rather than concluding that
 no reason exists.
 
+Scratch: any helper script you write goes only in `<scratch>/<id>-why/` (create it), never a
+shared scratch file and never another reader's folder. Readers run in parallel; a shared script
+lets one reader's retry rewrite another reader's card.
+
 When done, run `check_card.py` on your card and fix what it reports. Reply with one line: the card
 path, how many claims came from the record, how many are inferences, and the gap count.
