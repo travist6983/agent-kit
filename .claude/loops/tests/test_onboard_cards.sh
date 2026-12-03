@@ -136,6 +136,22 @@ ck("pull request numbers", b["prs"], [12, 21, 22])
 ck("cap noted", any("capped" in x for x in b["notes"]), True)
 ck("no author in the bundle", any("author" in c for c in b["commits"]), False)
 
+# 5b. a host whose merge commits are the PR record: a path-limited log hides the merge, the bundle
+#     still finds it on the mainline
+base = sh("git", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+sh("git", "checkout", "-qb", "feature/PROJ-9")
+with open(os.path.join(repo, "app/invoices/service.py"), "a") as fh:
+    fh.write("\n# feature\n")
+sh("git", "commit", "-qam", "PROJ-9 cap refunds")
+sh("git", "checkout", "-q", base)
+sh("git", "merge", "-q", "--no-ff", "feature/PROJ-9", "-m", "Pull request #786: PROJ-9 cap refunds")
+out = os.path.join(TMP, "bundle.2.json")
+subprocess.run([sys.executable, RB, "--repo", repo, "--area", "invoices", "--paths", "app/invoices/",
+                "--out", out], capture_output=True)
+b = json.load(open(out))
+ck("a mainline PR merge is found", 786 in b["prs"], True)
+ck("and marked as a merge", [c["subject"] for c in b["commits"] if c.get("merge")], ["Pull request #786: PROJ-9 cap refunds"])
+
 # 6. now the commit ref is checked for real
 r = card(WHY, lambda d: claim(d, "invoices.w1").update(cites=[{"ref": "commit:" + first}]))
 ck("real commit ref passes", r["_rc"], 0)

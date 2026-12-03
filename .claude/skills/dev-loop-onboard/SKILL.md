@@ -88,7 +88,7 @@ from `stack.config.json`, default `runs`). Files on disk are the source of truth
 
    | action | do |
    |---|---|
-   | `relearn` | run each job in `jobs` (step 3 for that area and lens, in the job's `mode`, with `topics` as the focus and `drop_claims` for a correct-mode card; a `resurvey` job re-runs the survey first), then steps 4 to 6 with `n+1` |
+   | `relearn` | run each job in `jobs` (step 3 for that area and lens, in the job's `mode`, with `topics` as the focus and `drop_claims` for a correct-mode card; the reader writes the job's own `card` path and numbers claims from `claim_ids_from`, so parallel readers on one area never collide; a `resurvey` job re-runs the survey first), then steps 4 to 6 with `n+1`, assembling every card in `cards/` with the last map as `--prior` |
    | `requiz` | the map is unchanged; quiz again with `n+1`, replacing the roles `requiz` names |
    | `write-back` | step 7 |
    | `stop-rounds`, `stop-stagnant` | step 7, then the report names every question still lost |

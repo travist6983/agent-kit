@@ -18,7 +18,8 @@ nothing.
 
 Write `<evid>/cards/<id>.why.json` matching `contracts/dev-onboard-card.json` with `lens: "why"`.
 Every claim:
-- has `kind: "why"`, an id `<id>.w<n>` and `area: "<id>"`
+- has `kind: "why"`, an id `<id>.w<n>` and `area: "<id>"` (on a relearn, `n` starts at
+  `<claim_ids_from>` and the card goes to `<evid>/<card>`, both from the router's job)
 - with `source: "record"`: says what the authors wrote, close to their words, and cites the
   `commit:<sha>`, `pr:<n>` or `doc:<path>` it came from, with `evidence: "pointed"` (never `said`);
   `confidence: "certain"` only when the text states it outright, otherwise `likely`

@@ -94,7 +94,10 @@ def verified(quiz):
     return out
 
 
-def jobs_for(questions):
+LENS = {"dev-onboard-how": "how", "dev-onboard-why": "why"}
+
+
+def jobs_for(questions, next_round):
     jobs = {}
     for q in questions:
         for skill, mode in JOBS[q["failure_class"]]:
@@ -109,7 +112,12 @@ def jobs_for(questions):
                     if c not in j["drop_claims"]:
                         j["drop_claims"].append(c)
     out = []
-    for j in sorted(jobs.values(), key=lambda j: (j["area"], j["skill"], j["mode"])):
+    for k, j in enumerate(sorted(jobs.values(), key=lambda j: (j["area"], j["skill"], j["mode"]))):
+        if j["skill"] in LENS:
+            # readers run in parallel: each job gets its own card file and its own block of claim
+            # numbers, so two readers on one area can neither overwrite a card nor reuse an id
+            j["card"] = "cards/%s.r%d-%02d.%s.json" % (j["area"], next_round, k, LENS[j["skill"]])
+            j["claim_ids_from"] = next_round * 10000 + k * 100 + 1
         if not j["drop_claims"]:
             del j["drop_claims"]
         if not j["topics"]:
@@ -185,7 +193,7 @@ def route(a):
     if not lost_now:
         r["requiz"] = {"fresh_writer": True, "fresh_examiner": True}
         return done("requiz", "the round failed on questions that were not the map's fault")
-    r["jobs"] = jobs_for(lost_now)
+    r["jobs"] = jobs_for(lost_now, rnd + 1)
     return done("relearn", "%d lost question(s) across %d area(s)" % (
         len(lost_now), len({q["area"] for q in lost_now})))
 

@@ -19,7 +19,8 @@ decision docs): another reader does that, and intent is not yours to state.
 Write `<evid>/cards/<id>.how.json` matching `contracts/dev-onboard-card.json` with `lens: "how"`.
 Every claim:
 - says one thing, in one or two sentences, with no hedging words
-- has an id `<id>.h<n>` and `area: "<id>"`
+- has an id `<id>.h<n>` and `area: "<id>"` (on a relearn, `n` starts at `<claim_ids_from>` and the card
+  goes to `<evid>/<card>`, both from the router's job: other readers are working the same area)
 - cites the narrowest lines that prove it, with a `symbol` that appears in those lines
 - has `source: "code"` and `evidence` of `pointed`, `walked` or `ran` (never `said`)
 - has a `kind`: what, where, how, owner, rule, gotcha or command (never why)

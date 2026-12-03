@@ -82,6 +82,9 @@ ck("lost questions carry over", r["carryover"], ["q2", "q6"])
 ck("below floor reported", r["below_floor"], ["members"])
 ck("correct answers verify their claims", "invoices.c1" in r["verified_claims"], True)
 ck("relearn reader gets the topic, not the key", "key" in json.dumps(r["jobs"]), False)
+ck("each job has its own card file", [j["card"] for j in r["jobs"]],
+   ["cards/invoices.r2-00.how.json", "cards/members.r2-01.how.json"])
+ck("and its own block of claim numbers", [j["claim_ids_from"] for j in r["jobs"]], [20001, 20101])
 co = json.load(open(os.path.join(TMP, "r2", "carryover.json")))
 ck("carryover holds whole questions with keys", [(q["id"], "key" in q) for q in co["questions"]],
    [("q2", True), ("q6", True)])

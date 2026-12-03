@@ -45,7 +45,8 @@ grade itself. It writes one card per area and checks it.
 - `REPO` (read only), `SURVEY` (`survey.json`), `AREA` (an id from the survey), `MODE`
   (`fresh` | `missing` | `correct` | `deepen`), and for a relearn `FOCUS`: the lost questions'
   topics, or the claim ids graded wrong. The router writes these.
-- Output: `<evidence.root>/onboard/<project>/cards/<area>.how.json`. On a relearn the card holds the
+- Output: `<evidence.root>/onboard/<project>/cards/<area>.how.json`; on a relearn, the job's `card`
+  path instead, with claim numbers from the job's `claim_ids_from` (never reuse a lower one). On a relearn the card holds the
   new claims and, in correct mode, `drops[]` for map claims that the code contradicts.
 
 ## Procedure
