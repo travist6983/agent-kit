@@ -1,0 +1,50 @@
+{
+  "project": "shopfront",
+  "repo": ".claude/loops/tests/fixtures/deep-review-repo",
+  "commit": null,
+  "date": "2026-12-04",
+  "scope": "whole repo",
+  "focus": "all dimensions",
+  "reason": "general health (assumed, nobody stated one)",
+  "findings": [
+    {"id": "F-01", "title": "SQL injection in product search", "severity": "critical", "confidence": "verified",
+     "category": "security", "effort": "S", "verified_by": "independent",
+     "cites": [{"path": "app/products.py", "line_start": 13, "line_end": 14, "symbol": "LIKE '%{term}%'"},
+               {"path": "app/main.py", "line_start": 5, "symbol": "search_products"}],
+     "what": "search_products interpolates the q parameter into the SQL string.",
+     "why": "GET /products/search is unauthenticated; a crafted q reads any table, including customers.password_hash.",
+     "fix": "Bind the term: execute(\"... WHERE name LIKE ?\", (f\"%{term}%\",))."},
+    {"id": "F-02", "title": "Payment webhook trusts unsigned events", "severity": "critical", "confidence": "verified",
+     "category": "security", "effort": "M", "verified_by": "independent",
+     "cites": [{"path": "app/webhooks.py", "line_start": 6, "line_end": 18, "symbol": "payment_webhook"},
+               {"path": "app/config.py", "line_start": 9, "symbol": "WEBHOOK_SIGNING_KEY"}],
+     "what": "The handler marks an order paid from the request body without checking a signature; WEBHOOK_SIGNING_KEY is never read.",
+     "why": "Anyone can POST payment.succeeded for any order id and receive goods unpaid; a replay inserts a second ledger row.",
+     "fix": "Verify the provider signature with WEBHOOK_SIGNING_KEY before parsing, and store the event id with a unique constraint."},
+    {"id": "F-03", "title": "Payment API secret committed", "severity": "high", "confidence": "verified",
+     "category": "security", "effort": "S", "verified_by": "independent", "secret": true,
+     "cites": [{"path": "app/config.py", "line_start": 8, "symbol": "PAYMENT_API_SECRET"}],
+     "what": "A payment provider API secret is a literal in config.",
+     "why": "Anyone with read access to the repo or its history holds the key.",
+     "fix": "Read it from the environment and rotate the committed key."},
+    {"id": "F-04", "title": "Errors swallowed and reported as success", "severity": "medium", "confidence": "verified",
+     "category": "correctness", "effort": "S", "pattern": true, "instances": 3,
+     "cites": [{"path": "app/orders.py", "line_start": 59, "line_end": 60, "symbol": "except Exception"},
+               {"path": "app/webhooks.py", "line_start": 19, "line_end": 20, "symbol": "except Exception"},
+               {"path": "app/main.py", "line_start": 20, "line_end": 21, "symbol": "except Exception"}],
+     "what": "Three handlers catch every exception and return status 200.",
+     "why": "A failed cancel or payment update looks successful to the caller and leaves no log.",
+     "fix": "Let the dispatcher return 500 and log the exception; remove the inner catch-alls."}
+  ],
+  "coverage": [
+    {"area": "app", "tier": 1, "files": 7, "lines": 160, "depth": "full"},
+    {"area": "migrations", "tier": 1, "files": 2, "lines": 6, "depth": "full"},
+    {"area": "tests", "tier": 3, "files": 1, "lines": 5, "depth": "sampled"}
+  ],
+  "excluded": [],
+  "not_run": ["pytest: not installed in the review environment"],
+  "scorecard": [
+    {"dimension": "security", "grade": "F", "why": "Unauthenticated SQL injection and forgeable payments."},
+    {"dimension": "testing", "grade": "F", "why": "One import smoke test."}
+  ]
+}
