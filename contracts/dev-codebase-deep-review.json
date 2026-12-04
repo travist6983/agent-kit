@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loops/contracts/dev-codebase-deep-review.json",
+  "title": "dev-codebase-deep-review findings.json: a whole-repository audit, every finding cited",
+  "version": "1.0.0",
+  "status": "proposed",
+  "description": "Written by dev-codebase-deep-review to <evid_root>/deep-review/<project>/<date>/findings.json, beside the human report (codebase-review-<date>.md) and the working notes. It is the machine half of the audit: every finding with its cites, severity, confidence and status, the coverage the review actually earned, and the scorecard. scripts/check_review.py proves it against the repo (every cite resolves, ids match the report, no secret value copied, provisional grades where coverage was thin) before the review counts as done. A person or a later loop picks finding ids from it; nothing routes on it automatically.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["project", "repo", "commit", "date", "scope", "focus", "reason", "findings", "coverage", "scorecard", "not_run"],
+  "properties": {
+    "project": { "type": "string" },
+    "repo": { "type": "string", "description": "The checkout that was reviewed, read only." },
+    "commit": { "type": ["string", "null"], "description": "HEAD's full SHA, null when the tree is not a git checkout. Every cite is against this commit." },
+    "date": { "type": "string", "description": "YYYY-MM-DD the review was written." },
+    "scope": { "type": "string", "description": "`whole repo` or the path or module reviewed." },
+    "focus": { "type": "string", "description": "The focus asked for, or `all dimensions`." },
+    "reason": { "type": "string", "description": "Why the review is happening (takeover, pre-launch, due diligence, post-incident, general health) and whether it was stated or assumed." },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "severity", "confidence", "category", "cites", "what", "why", "fix"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^F-[0-9]{2,3}$" },
+          "title": { "type": "string" },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+          "confidence": { "type": "string", "enum": ["verified", "likely", "suspected"] },
+          "category": { "type": "string", "enum": ["security", "data-integrity", "correctness", "performance", "reliability", "dependencies", "testing", "maintainability"] },
+          "effort": { "type": "string", "enum": ["S", "M", "L"] },
+          "pattern": { "type": "boolean", "description": "true when this finding is a habit rolled up from many places; `instances` then counts them and `cites` holds representative locations." },
+          "instances": { "type": "integer", "minimum": 1 },
+          "secret": { "type": "boolean", "description": "true when the finding is a committed credential. The report names file, line and type only; check_review.py fails the review if the value appears anywhere in the report or notes." },
+          "cites": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "line_start"],
+              "properties": {
+                "path": { "type": "string", "description": "Repo-relative." },
+                "line_start": { "type": "integer", "minimum": 1 },
+                "line_end": { "type": "integer", "minimum": 1 },
+                "symbol": { "type": "string", "description": "A token that sits on (or within three lines of) the cited range, so a drifted line number is caught." }
+              }
+            }
+          },
+          "what": { "type": "string" },
+          "why": { "type": "string", "description": "The concrete scenario that goes wrong, including how it is reached." },
+          "fix": { "type": "string" },
+          "verified_by": { "type": "string", "enum": ["independent", "self", "none"], "description": "independent: a fresh Agent spawn tried to knock the finding down and could not. Required on critical and high." },
+          "known_issue": { "type": "string", "description": "A ticket key when the issue tracker already holds it." }
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["area", "tier", "depth"],
+        "properties": {
+          "area": { "type": "string" },
+          "tier": { "type": "integer", "enum": [1, 2, 3] },
+          "files": { "type": "integer", "minimum": 0 },
+          "lines": { "type": "integer", "minimum": 0 },
+          "depth": { "type": "string", "enum": ["full", "key-paths", "sampled", "not-reviewed"] },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "excluded": { "type": "array", "items": { "type": "string" }, "description": "Vendored, generated, build output, binaries: left out of reading and counts." },
+    "not_run": { "type": "array", "items": { "type": "string" }, "description": "Tests, audits or checks that were not run, each with why. Empty only when everything relevant ran." },
+    "scorecard": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dimension", "grade", "why"],
+        "properties": {
+          "dimension": { "type": "string", "enum": ["security", "data-integrity", "correctness", "performance", "reliability", "dependencies", "testing", "maintainability"] },
+          "grade": { "type": "string", "enum": ["A", "B", "C", "D", "F", "n/a"] },
+          "provisional": { "type": "boolean", "description": "true when the areas behind this grade were only sampled or not reviewed." },
+          "why": { "type": "string" }
+        }
+      }
+    },
+    "timing": { "type": "object" }
+  }
+}

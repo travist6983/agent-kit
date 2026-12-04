@@ -12,6 +12,9 @@ pass=0; fail=0
 must_pass(){ if python3 "$V" "$1" "$2" >/dev/null 2>&1; then pass=$((pass+1)); else echo "  [FAIL] $(basename "$1") ✗ $2"; fail=$((fail+1)); fi; }
 must_fail(){ if python3 "$V" "$1" "$2" >/dev/null 2>&1; then echo "  [FAIL] $(basename "$1") wrongly PASSES $2"; fail=$((fail+1)); else pass=$((pass+1)); fi; }
 
+# dev-codebase-deep-review
+must_pass "$C/dev-codebase-deep-review.json" "$C/samples/EXAMPLE-deep-review/findings.json"
+
 # qa-repro
 must_pass "$C/qa-repro.json" "$C/samples/EXAMPLE-defect-loop/repro.json"
 must_pass "$C/qa-repro.json" "$C/samples/EXAMPLE-defect-loop/repro.with-media.json"
