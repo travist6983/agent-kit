@@ -280,7 +280,7 @@ never a silent skip and never an unclassified retry.
 - Purpose: the recipe. Sequences survey → how ∥ why (one pair per area, `Agent` spawns in one batch) → map → quiz, and after every round acts on `onboard_router.py`: `relearn` (only the areas and failure classes lost), `requiz` (a blocked round swaps the role at fault; the map is untouched), `write-back`, `stop-rounds`, `stop-stagnant` (a question lost twice the same way), `stop-budget`, `halt-paused`, `escalate`. `mark_verified.py` stamps the claims each round verified; `map_staleness.py` limits a refresh to the areas whose files moved; `decide.py` keeps `decisions.tsv`.
 - Inputs: `REPO` (read only), `PROJECT`, and on a refresh the saved `map.json`.
 - Outputs: under `<evid_root>/onboard/<project>/`: every stage's files, `quiz/round-<n>/route.json` (contract `dev-loop-onboard.json`) and `carryover.json`, `writeback.json`, `decisions.tsv`.
-- Brain: `onboard_writeback.py`, dry run by default: verified `owner`, `rule`, `gotcha`, `command` and `where` claims as `active` lessons of kind `codebase`; unverified ones `proposed` only when the map passed; metrics `onboard_quiz_score`, `onboard_bad_key_rate`, `onboard_rounds_to_pass` · Stops: `onboard_loop` bounds, R5, R9; never edits the target repo, opens a pull request or posts anywhere.
+- Brain: `onboard_writeback.py`, dry run by default: verified `owner`, `rule`, `gotcha`, `command` and `where` claims as `active` lessons of kind `codebase`; unverified ones stay in the map (`proposed`, from a passed map, only with `--propose-unverified`); metrics `onboard_quiz_score`, `onboard_bad_key_rate`, `onboard_rounds_to_pass` · Stops: `onboard_loop` bounds, R5, R9; never edits the target repo, opens a pull request or posts anywhere.
 
 ### Loop recipes
 

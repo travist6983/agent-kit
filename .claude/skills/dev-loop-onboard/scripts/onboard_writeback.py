@@ -8,9 +8,10 @@ and why claims stay in the map file, which is kept beside the run. Inferences ne
 
 Which status a claim gets:
   * verified (a quiz round stamped verified_round)          -> lessons, status active
-  * unverified, and the map passed                         -> lessons, status proposed, for a person
-  * unverified, and the map did not pass                   -> not written; it stays in the map file
---all-proposed writes every claim as proposed instead, for a reviewer who wants to bless each one.
+  * unverified                                             -> not written; it stays in the map file
+No loop blesses a proposed lesson, so by default nothing unverified is queued for a person.
+--propose-unverified writes unverified claims of a passed map as proposed, for an owner who will
+review them; --all-proposed writes every claim as proposed, for one who wants to bless each one.
 
 Metrics, from every quiz round under --quiz-root: onboard_quiz_score per round,
 onboard_bad_key_rate per round, and onboard_rounds_to_pass when a round passed.
@@ -19,7 +20,8 @@ DRY RUN BY DEFAULT: it prints the plan (every kb call, argv and all) and changes
 --apply runs the calls through the qa-kb CLI and reports each result; a failed call is reported,
 never skipped silently. Usage:
   onboard_writeback.py --map <run>/map.json --quiz-root <run>/quiz --project <name>
-                       [--loop-id ID] [--run-id ID] [--all-proposed] [--out plan.json]
+                       [--loop-id ID] [--run-id ID] [--propose-unverified | --all-proposed]
+                       [--out plan.json]
                        [--apply] [--kb <path to kb.py>]
 Exit 0 planned or all applied, 1 a kb call failed, 2 bad usage.
 """
@@ -76,7 +78,7 @@ def plan(a, m, quizzes):
             status = "proposed"
         elif ok:
             status = "active"
-        elif passed:
+        elif passed and a.propose_unverified:
             status = "proposed"
         else:
             held.append(c["id"])
@@ -123,6 +125,8 @@ def main():
     ap.add_argument("--project", required=True)
     ap.add_argument("--loop-id")
     ap.add_argument("--run-id")
+    ap.add_argument("--propose-unverified", action="store_true",
+                    help="write a passed map's unverified claims as proposed, for a person to bless")
     ap.add_argument("--all-proposed", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("--apply", action="store_true")
