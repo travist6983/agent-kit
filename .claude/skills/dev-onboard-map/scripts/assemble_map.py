@@ -34,6 +34,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -123,6 +124,15 @@ def origin_of(claim_id, area, sources):
     return srcs[0] if len(srcs) == 1 else None
 
 
+def card_round(path, card):
+    """0 for a fresh card; the round a relearn card was written for (<area>.r<n>-<k>.<lens>.json),
+    or 1 for a relearn card without one in its name."""
+    if card.get("mode", "fresh") == "fresh":
+        return 0
+    m = re.search(r"\.r(\d+)-\d+\.(?:how|why)\.json$", os.path.basename(path))
+    return int(m.group(1)) if m else 1
+
+
 def lens_of(claim_id):
     """invoices.h3 -> how; core.invoices-w2 (merged) -> why; invoices.a1 -> architect."""
     suffix = claim_id.rsplit(".", 1)[-1].rsplit("-", 1)[-1]
@@ -142,9 +152,13 @@ def assemble(a):
     area_ids = {x["id"] for x in areas}
 
     cards, card_paths = [], []
-    for p in sorted(glob.glob(os.path.join(a.cards, "*.how.json")) +
-                    glob.glob(os.path.join(a.cards, "*.why.json"))):
-        cards.append(load(p))
+    loaded = [(p, load(p)) for p in glob.glob(os.path.join(a.cards, "*.how.json")) +
+              glob.glob(os.path.join(a.cards, "*.why.json"))]
+    # a relearn card corrects what came before it, so it must apply after every fresh card and
+    # after earlier rounds' relearns. Filename order is not that order: cards/cm-sync.r2-00.how.json
+    # sorts before cards/cmpayments.how.json, and the fresh card would re-add what the relearn dropped.
+    for p, card in sorted(loaded, key=lambda pc: (card_round(pc[0], pc[1]), os.path.basename(pc[0]))):
+        cards.append(card)
         card_paths.append(os.path.basename(p))
     survey_ids = {x["id"] for x in survey.get("areas", [])}
 

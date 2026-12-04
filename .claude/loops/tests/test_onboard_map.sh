@@ -121,6 +121,22 @@ dropc = copy.deepcopy(HOW); dropc.update(mode="correct", claims=[], drops=[{"id"
 m2d = assemble([dropc], arch, prior2b)
 ck("a drop by card id finds its merged claim", "core.invoices-h2" in ids(m2d), False)
 
+# 2c. a real relearn round: every card stays in cards/, and the relearn card's name sorts before
+#     the fresh cards it corrects (core.r2-00 < members). It must still apply after them.
+d = os.path.join(TMP, "order", "cards"); os.makedirs(d)
+json.dump(HOW, open(os.path.join(d, "invoices.how.json"), "w"))
+json.dump(mem, open(os.path.join(d, "members.how.json"), "w"))
+fix = copy.deepcopy(HOW); fix.update(area="core", mode="correct", drops=[{"id": "core.members-h2", "reason": "x"}])
+fix["claims"] = [dict(HOW["claims"][0], id="core.h20001", area="core")]
+json.dump(fix, open(os.path.join(d, "core.r2-00.how.json"), "w"))
+json.dump(arch, open(os.path.join(TMP, "order", "architect.json"), "w"))
+json.dump(prior2b, open(os.path.join(TMP, "order", "prior.json"), "w"))
+subprocess.run([sys.executable, AM, "--survey", SURVEY, "--cards", d, "--architect", os.path.join(TMP, "order", "architect.json"),
+                "--prior", os.path.join(TMP, "order", "prior.json"), "--out", os.path.join(TMP, "order", "map.json")],
+               capture_output=True)
+mo = ids(json.load(open(os.path.join(TMP, "order", "map.json"))))
+ck("a relearn drop is not undone by the fresh card it corrects", ("core.members-h2" in mo, "core.h20001" in mo), (False, True))
+
 # 3. relearn: verified survives only when unchanged; drops are removed
 prior = copy.deepcopy({k: v for k, v in m.items() if not k.startswith("_")})
 for c in prior["claims"]:
