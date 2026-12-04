@@ -103,8 +103,10 @@ from `stack.config.json`, default `runs`). Files on disk are the source of truth
    # then the same command with --apply
    ```
    Verified navigational claims (owner, rule, gotcha, command, where) land as `active` lessons of
-   kind `codebase`; unverified ones land as `proposed` only when the map passed, for a person to
-   bless with `kb bless lessons`. Metrics go in every run. The receipt in the report is rendered
+   kind `codebase`; unverified ones stay in `map.md` and never reach the brain, because no loop
+   blesses a proposed lesson and a queue nobody reviews is noise. An owner who will review them by
+   hand adds `--propose-unverified` (a passed map's unverified claims land as `proposed`). A later
+   refresh quiz is how more claims become active. Metrics go in every run. The receipt in the report is rendered
    from what `--apply` returned, not from what was planned.
 
 8. **Teach, when a person will work in the repo.** Hand the map to `dev-onboard-teach`. It explains
@@ -117,7 +119,7 @@ skipped write) with `scripts/decide.py --log "$EVID/decisions.tsv"`.
 ## The run report
 
 Lead with what needs a person: questions still lost and their areas (from the last `route.json`),
-`proposed` lessons waiting to be blessed, open questions from the map, and any `escalate` reason.
+`proposed` lessons waiting to be blessed (only with `--propose-unverified`), open questions from the map, and any `escalate` reason.
 Then the score by round, the areas relearned and why, and the path to `map.md`. A map that did not
 pass says so in its first line; it is a partial map, and its verified claims are still good.
 
@@ -138,4 +140,4 @@ pass says so in its first line; it is a partial map, and its verified claims are
 4. **A producer never grades itself.** Readers, writer, examiner and judge are separate `Agent`
    spawns with fresh contexts.
 5. **Read only on the target repo.** The why reader uses `vcs_host` read operations; nothing writes.
-6. **Only verified knowledge goes in as active.** Everything else is proposed or stays in the file.
+6. **Only verified knowledge goes in as active.** Everything else stays in the map file.

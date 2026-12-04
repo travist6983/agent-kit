@@ -241,10 +241,15 @@ ck("dry run calls nothing", (rc, pl["mode"], os.path.exists(calls_log)), (0, "dr
 rounds(quiz("fail", 1), quiz("pass", 2))
 rc, pl = wb()
 lessons = {c["claim_id"]: c["status"] for c in pl["calls"] if c["store"] == "lessons"}
-ck("passed map: unverified navigational claims proposed", lessons.get("entry.c2"), "proposed")
+ck("passed map: an unverified claim still stays in the map", (lessons.get("entry.c2"), pl["held_in_map"]),
+   (None, ["entry.c2"]))
+ck("passed map: no proposed lessons by default", pl["summary"]["proposed"], 0)
 ck("metrics per round", sorted((c["name"], c["round"]) for c in pl["calls"] if c["store"] == "metrics"),
    [("onboard_bad_key_rate", 1), ("onboard_bad_key_rate", 2), ("onboard_quiz_score", 1),
     ("onboard_quiz_score", 2), ("onboard_rounds_to_pass", 2)])
+rc, pl = wb("--propose-unverified")
+ck("--propose-unverified queues a passed map's unverified claims",
+   {c["claim_id"]: c["status"] for c in pl["calls"] if c["store"] == "lessons"}.get("entry.c2"), "proposed")
 rc, pl = wb("--all-proposed")
 ck("--all-proposed writes nothing active", pl["summary"]["active"], 0)
 rc, pl = wb("--apply")

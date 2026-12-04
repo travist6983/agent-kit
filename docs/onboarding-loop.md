@@ -123,8 +123,10 @@ still does not know, instead of reading the same files a third time.
 | `decisions.tsv` | one row per decision: what, why, evidence, result | a reviewer who steps away can audit the run |
 
 A claim is promoted to the brain only after a question that leaned on it was answered correctly
-(`verified_round` in the map). Unverified claims stay in the map file and reach the brain as
-`proposed`, for a human to bless or reject. Raw transcripts are never stored.
+(`verified_round` in the map). Unverified claims stay in the map file. They reach
+the brain as `proposed`, for a human to bless or reject, only when the owner asks for that
+(`onboard_writeback.py --propose-unverified`): no loop blesses lessons, so by default nothing waits
+on a person, and a later refresh quiz is what turns more claims active. Raw transcripts are never stored.
 
 ## Refresh
 
