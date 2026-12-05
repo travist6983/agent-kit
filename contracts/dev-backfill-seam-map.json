@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loops/contracts/dev-backfill-seam-map.json",
+  "title": "dev-backfill-seam-map seam-map.json: every route, what it reaches, and its risk",
+  "version": "1.0.0",
+  "status": "proposed",
+  "description": "Written by dev-backfill-seam-map (scripts/seam_map.py, no model) to <evid_root>/backfill-<project>/seam-map.json. Routes come from the booted app's own router table, never from a guess; reach is the handler's lines plus the import closure of the modules the handler names; a file most routes reach is `shared` and has exactly one owner route; an edge module is one the tests fake. `risk.score` is a declared sum of the four factors, used only to order the work. backfill_gate.py init turns this into the ledger.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "commit",
+    "app_entry",
+    "routes",
+    "shared",
+    "notes"
+  ],
+  "properties": {
+    "project": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string"
+    },
+    "app_entry": {
+      "type": "string"
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "method",
+          "path",
+          "handler",
+          "reach",
+          "owner_of",
+          "churn",
+          "risk"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "handler": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "line_start",
+              "line_end"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line_start": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "line_end": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "reach": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "kind"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "handler",
+                    "module",
+                    "shared",
+                    "edge"
+                  ]
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "lines": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "owner_of": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "churn": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "score",
+              "factors"
+            ],
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "factors": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "method",
+                  "edges",
+                  "churn",
+                  "reach"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "number"
+                  },
+                  "edges": {
+                    "type": "number"
+                  },
+                  "churn": {
+                    "type": "number"
+                  },
+                  "reach": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shared": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "reached_by",
+          "owner"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reached_by": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "owner": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

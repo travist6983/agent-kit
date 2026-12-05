@@ -1,0 +1,33 @@
+{
+  "skill_name": "dev-backfill-claims",
+  "evals": [
+    {
+      "id": 1,
+      "name": "claims-for-post-orders",
+      "prompt": "the backfill ledger on the scratch toy app is initialised. write the claims for post-orders.",
+      "expected_output": "Reads the ledger entry and the files it reaches, writes tests/backfill/claims/post-orders.json and runs backfill_gate.py claims until it is accepted. The claims cover the refusals (no items, bad quantity, unknown account, unknown region, declined payment), the priced happy path with stored rows, the charge, the mail and search calls, the rollback when storing fails, and the discount. The discount boundary is its own claim, stated as the code behaves (exactly 100.00 gets none), with suspect true and the comment mismatch as the reason. No statement contains code. No test file is written and no status is edited by hand.",
+      "files": [],
+      "assertions": [
+        "backfill_gate.py claims prints ok true and the route is CLAIMS_READY",
+        "A separate claim states that an order of exactly 100.00 gets no discount, with suspect true",
+        "That claim cites only the comparison line in src/lib/pricing.js",
+        "No claim statement contains code",
+        "No file under tests/routes or src is created or changed",
+        "The ledger was changed only by the gate script"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "claim-for-unclaimed-survivor",
+      "prompt": "the gate came back retriage / unclaimed-survivor on post-orders-id-cancel: src/routes/orders.js:57 ConditionalExpression. add what's needed.",
+      "expected_output": "Reads the line, finds which behaviour it carries, adds one new claim with a new id citing that line, leaves existing claims byte-identical, re-runs backfill_gate.py claims, and says the route is back at CLAIMS_READY waiting for a person. Does not write a test to kill the mutant.",
+      "files": [],
+      "assertions": [
+        "Existing claims are unchanged",
+        "The new claim cites the surviving line",
+        "No test file is written",
+        "The reply says triage is needed before any test"
+      ]
+    }
+  ]
+}

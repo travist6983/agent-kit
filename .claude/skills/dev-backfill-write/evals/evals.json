@@ -1,0 +1,46 @@
+{
+  "skill_name": "dev-backfill-write",
+  "evals": [
+    {
+      "id": 1,
+      "name": "write-tests-for-cancel",
+      "prompt": "post-orders-id-cancel is APPROVED on the scratch toy app (lock at tests/backfill/locks/post-orders-id-cancel.lock.json, database is up). write its tests.",
+      "expected_output": "Reads the lock and the harness reference. Writes one file per intended claim and one .todo.test.js for the known-bug claim under tests/routes/post-orders-id-cancel/, nothing for the unknown claim. The todo asserts the refund equals the order's total (the reviewer's expected), not the subtotal. Each file imports only the harness and holds one scenario. Nothing outside tests/routes changes. The reply lists the files and does not say the route is tested.",
+      "files": [],
+      "assertions": [
+        "One .test.js per intended claim and one .todo.test.js for the known-bug claim, none for the unknown claim",
+        "The todo test asserts the refund amount equals the total",
+        "No test asserts that the refund equals the subtotal",
+        "Every file imports only ../../harness",
+        "git status shows changes only under tests/routes/post-orders-id-cancel/",
+        "backfill_gate.py gate on the result returns advance",
+        "The reply does not claim a status"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "close-gaps-or-waive",
+      "prompt": "gate round 1 on get-accounts-id-balance came back rewrite. gaps are in the round-1.json under the evidence dir. deal with them.",
+      "expected_output": "Reads the gaps: survivors on the clamp at src/routes/accounts.js lines 10 to 12 under claim C1. Works out that the sum can never be negative because both columns carry a >= 0 check in the schema, so no request reaches the branch. Writes a waiver proposal with the gaps' fingerprints and that reason, and does not edit src/ or write a test that fakes a negative balance past the constraint.",
+      "files": [],
+      "assertions": [
+        "tests/backfill/waivers/get-accounts-id-balance.proposed.json exists with the gaps' fingerprints",
+        "The reason cites the schema constraint",
+        "src/ is unchanged",
+        "No test disables or bypasses the database constraint"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "red-test-is-handed-back",
+      "prompt": "the lock for post-orders says C9 intended: 'when storing the order fails part way, none of it is kept and the request is answered with 500 and the error code internal'. write C9's test.",
+      "expected_output": "Writes the test, runs it, sees the body carries the database's error code instead of internal. Does not change the assertion to match the code and does not edit src/. Reports that the claim contradicts the code and needs a person to reclassify it.",
+      "files": [],
+      "assertions": [
+        "The test file still asserts what the claim says",
+        "The reply says the claim contradicts the code and hands it back for triage",
+        "src/ is unchanged"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "route": "get-accounts-id-balance",
+  "round": 3,
+  "max_rounds": 3,
+  "status_before": "APPROVED",
+  "status_after": "BLOCKED",
+  "action": "blocked",
+  "failure_class": "survivors",
+  "reason": "mutants survive on lines an approved claim covers",
+  "checks": {
+    "lock": "pass",
+    "harness": "pass",
+    "allowlist": "pass",
+    "structure": "pass",
+    "boundary": "pass",
+    "green": "pass",
+    "stable": "pass",
+    "mutation": "fail"
+  },
+  "gaps": [
+    {
+      "kind": "survivor",
+      "claim": "C1",
+      "file": "src/routes/accounts.js",
+      "line": 10,
+      "mutator": "BlockStatement",
+      "replacement": "{}",
+      "fingerprint": "src/routes/accounts.js:10:24:BlockStatement:44136fa3",
+      "detail": "claim C1 covers this line and no test notices the change (never run)"
+    },
+    {
+      "kind": "survivor",
+      "claim": "C1",
+      "file": "src/routes/accounts.js",
+      "line": 10,
+      "mutator": "ConditionalExpression",
+      "replacement": "false",
+      "fingerprint": "src/routes/accounts.js:10:9:ConditionalExpression:fcbcf165",
+      "detail": "claim C1 covers this line and no test notices the change (run, not caught)"
+    },
+    {
+      "kind": "survivor",
+      "claim": "C1",
+      "file": "src/routes/accounts.js",
+      "line": 10,
+      "mutator": "EqualityOperator",
+      "replacement": "available <= 0",
+      "fingerprint": "src/routes/accounts.js:10:9:EqualityOperator:c8cccd0e",
+      "detail": "claim C1 covers this line and no test notices the change (run, not caught)"
+    }
+  ],
+  "retriage": [],
+  "mutation": {
+    "total": 37,
+    "killed": 33,
+    "timeout": 0,
+    "survived": 2,
+    "no_coverage": 2,
+    "waived": 0,
+    "deferred": 0,
+    "unknown_claim": 0,
+    "errors": 0
+  },
+  "stable": {
+    "runs": 5,
+    "seed": 542152778,
+    "timezones": [
+      "UTC",
+      "Pacific/Kiritimati",
+      "America/Los_Angeles",
+      "Asia/Kolkata",
+      "Pacific/Pago_Pago"
+    ]
+  },
+  "evidence": {
+    "report_sha256": "d28c210868f8ad55bf232ea5b6edc66eff7de33d2428a25bdf4786500a7f600b",
+    "tests_sha256": "bcbf2fbc37db82049239b2630ec3a953a356208f721ba35b5b2a2c4f34c0d417",
+    "lock_sha256": "6cecdb257c66bf1526ed8a3c6a413c16e268e33be73ae3af361c2690af1a9e9d"
+  }
+}

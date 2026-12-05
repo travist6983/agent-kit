@@ -141,3 +141,22 @@ test('answers reach the model with the question they answer', async () => {
   expect(text).toContain('- PROJ-1 q2 (blocking) "Drop the column?": No, keep it')
   expect(answersContext([], [])).toBe(null)
 })
+
+test('a run with a seam map and no intake is a test backfill, with its own two stages', async () => {
+  const waiting = buildRun('/r', 'backfill-demo', { 'seam-map.json': { project: 'demo', routes: [] } }, [], 1)
+  expect(waiting.recipe).toBe('dev-loop-backfill-tests')
+  expect(waiting.stages.map(s => [s.id, s.outcome, s.tone, s.isCurrent])).toEqual([
+    ['seam-map', 'mapped', 'good', false],
+    ['gate', null, 'none', true],
+  ])
+  const some = buildRun(
+    '/r',
+    'backfill-demo',
+    { 'seam-map.json': { routes: [] }, 'backfill.json': { status: 'partial', summary: '3 TESTED, 1 BLOCKED, 1 CLAIMS_READY' } },
+    [],
+    1,
+  )
+  expect(some.stages[1]).toMatchObject({ outcome: 'partial', tone: 'warn', detail: '3 TESTED, 1 BLOCKED, 1 CLAIMS_READY' })
+  // an intake still wins: a ticket loop that happens to hold a seam map is not a backfill
+  expect(buildRun('/r', 'PROJ-1', { 'intake.json': { recipe: 'dev-loop-defect' }, 'seam-map.json': {} }, [], 1).recipe).toBe('dev-loop-defect')
+})

@@ -151,6 +151,15 @@ must_pass "$C/qa-regression.json" "$C/samples/EXAMPLE-defect-loop/regression.jso
 must_pass "$C/qa-regression.json" "$C/samples/EXAMPLE-blocked-slice-empty/regression.json"
 must_fail "$C/qa-regression.json" "$C/samples/EXAMPLE-bad-green-zero-tests/regression.json"
 
+# test backfill (v1.0.0: the seam map, a route's claims, the ledger only the gate writes, a gate round)
+must_pass "$C/dev-backfill-seam-map.json" "$C/samples/EXAMPLE-backfill/seam-map.json"
+must_pass "$C/dev-backfill-claims.json" "$C/samples/EXAMPLE-backfill/claims.json"
+must_pass "$C/dev-loop-backfill-tests.ledger.json" "$C/samples/EXAMPLE-backfill/ledger.json"
+must_pass "$C/dev-loop-backfill-tests.json" "$C/samples/EXAMPLE-backfill/gate.json"
+# negative: a status the ledger does not have, an action the recipe does not know
+must_fail "$C/dev-loop-backfill-tests.ledger.json" "$C/samples/EXAMPLE-backfill-bad-status/ledger.json"
+must_fail "$C/dev-loop-backfill-tests.json" "$C/samples/EXAMPLE-backfill-bad-action/gate.json"
+
 # onboarding loop (v1.0.0: the map every claim cites, and the blind quiz that grades it)
 must_pass "$C/dev-onboard-survey.json" "$C/samples/EXAMPLE-onboard/survey.json"
 # negative: a command purpose outside the vocabulary must FAIL (the survey never invents a kind)

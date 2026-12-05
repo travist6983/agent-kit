@@ -1,0 +1,601 @@
+{
+  "version": "1.0.0",
+  "project": "backfill-toy",
+  "commit": "6d191e024213e91da5222011798d75126aaf9df3",
+  "seam_map_sha256": "9fb0baf7f35272dfed38190bdd0e1344d66144fa570dd9fd247ed08f2e302b0d",
+  "harness_sha256": "9c6a509560e229a293d825fd26d5d4a4eade6556f6d6b5212d3307d4a364e38a",
+  "limits": {
+    "max_rounds": 3,
+    "stable_runs": 5
+  },
+  "routes": [
+    {
+      "id": "post-orders",
+      "method": "POST",
+      "path": "/orders",
+      "handler": {
+        "path": "src/routes/orders.js",
+        "line_start": 6,
+        "line_end": 49
+      },
+      "reach": [
+        {
+          "path": "src/routes/orders.js",
+          "kind": "handler",
+          "line_start": 6,
+          "line_end": 49,
+          "lines": 44
+        },
+        {
+          "path": "src/lib/http.js",
+          "kind": "shared",
+          "lines": 16
+        },
+        {
+          "path": "src/lib/pricing.js",
+          "kind": "module",
+          "lines": 26
+        },
+        {
+          "path": "src/app.js",
+          "kind": "shared",
+          "line_start": 15,
+          "line_end": 22,
+          "lines": 8
+        },
+        {
+          "path": "src/edges/mail.js",
+          "kind": "edge",
+          "lines": 13
+        },
+        {
+          "path": "src/edges/payment.js",
+          "kind": "edge",
+          "lines": 16
+        },
+        {
+          "path": "src/edges/search.js",
+          "kind": "edge",
+          "lines": 13
+        },
+        {
+          "path": "src/edges/tax.js",
+          "kind": "edge",
+          "lines": 13
+        }
+      ],
+      "owner_of": [
+        "src/lib/http.js",
+        "src/app.js"
+      ],
+      "churn": 2,
+      "risk": {
+        "score": 12.84,
+        "factors": {
+          "method": 3.0,
+          "edges": 7.0,
+          "churn": 1.58,
+          "reach": 1.26
+        }
+      },
+      "status": "DONE",
+      "rounds": 0,
+      "blocked_reason": null,
+      "counts": {
+        "claims": 10,
+        "intended": 8,
+        "known_bug": 2,
+        "unknown": 0,
+        "tests": 8,
+        "todo": 2,
+        "waived": 0
+      },
+      "evidence": {
+        "claims_sha256": "33dc293bd04f81941b2a270bcc06c87a86e04f4945fb8b12e25d58a4a0d48fa6",
+        "lock_sha256": "9f25e8f6708563e05aa8680f2f9e81d11dc2def0b8d7d346c0ef8d2d0fad834f",
+        "triaged_by": "fixture-answer-key",
+        "answer_id": null,
+        "gate": {
+          "round": 2,
+          "at": "2026-12-05T21:12:02Z",
+          "report_sha256": "668ec15585205cdc9495a55ad9144722fa5b37d95223c49efbd5e1d7a8810381",
+          "tests_sha256": "fa1e234bdbed215de7669539c90aeae890fd43cfcbde2768423d6f0c04102716",
+          "seed": 1651753352,
+          "mutation": {
+            "total": 96,
+            "killed": 85,
+            "timeout": 0,
+            "survived": 1,
+            "no_coverage": 10,
+            "waived": 0,
+            "deferred": 1,
+            "unknown_claim": 0,
+            "errors": 0
+          }
+        }
+      },
+      "history": [
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "PENDING",
+          "to": "CLAIMS_READY",
+          "by": "gate",
+          "command": "claims",
+          "reason": "10 claims checked; waiting for triage"
+        },
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "CLAIMS_READY",
+          "to": "APPROVED",
+          "by": "gate",
+          "command": "lock",
+          "reason": "triaged by fixture-answer-key: 8 intended, 2 known bug, 0 unknown"
+        },
+        {
+          "at": "2026-12-05T21:12:02Z",
+          "from": "APPROVED",
+          "to": "TESTED",
+          "by": "gate",
+          "command": "gate",
+          "reason": "round 2: every check passed"
+        },
+        {
+          "at": "2026-12-05T21:12:42Z",
+          "from": "TESTED",
+          "to": "CLAIMS_READY",
+          "by": "gate",
+          "command": "gate",
+          "reason": "what was approved no longer matches the files; triage again"
+        }
+      ]
+    },
+    {
+      "id": "post-orders-id-cancel",
+      "method": "POST",
+      "path": "/orders/:id/cancel",
+      "handler": {
+        "path": "src/routes/orders.js",
+        "line_start": 51,
+        "line_end": 63
+      },
+      "reach": [
+        {
+          "path": "src/routes/orders.js",
+          "kind": "handler",
+          "line_start": 51,
+          "line_end": 63,
+          "lines": 13
+        },
+        {
+          "path": "src/lib/http.js",
+          "kind": "shared",
+          "lines": 16
+        },
+        {
+          "path": "src/app.js",
+          "kind": "shared",
+          "line_start": 15,
+          "line_end": 22,
+          "lines": 8
+        },
+        {
+          "path": "src/edges/mail.js",
+          "kind": "edge",
+          "lines": 13
+        },
+        {
+          "path": "src/edges/payment.js",
+          "kind": "edge",
+          "lines": 16
+        }
+      ],
+      "owner_of": [],
+      "churn": 1,
+      "risk": {
+        "score": 8.33,
+        "factors": {
+          "method": 3.0,
+          "edges": 4.0,
+          "churn": 1.0,
+          "reach": 0.33
+        }
+      },
+      "status": "TESTED",
+      "rounds": 0,
+      "blocked_reason": null,
+      "counts": {
+        "claims": 5,
+        "intended": 3,
+        "known_bug": 1,
+        "unknown": 1,
+        "tests": 3,
+        "todo": 1,
+        "waived": 0
+      },
+      "evidence": {
+        "claims_sha256": "90dbdcb09252880481dea009ffe63eb93d5a4634122e90cf12a46b3d0e253e1d",
+        "lock_sha256": "75a2dac06e002ca9cec57418cfd0c490c769d9113dd5743707ae23b6b3b8be8d",
+        "triaged_by": "fixture-answer-key",
+        "answer_id": null,
+        "gate": {
+          "round": 1,
+          "at": "2026-12-05T21:12:09Z",
+          "report_sha256": "962572d2156bd63a8e10cccb9ce0724d78a9c98c06181190f4a7ab2b9b856384",
+          "tests_sha256": "8a327bd3d55f227327cbde521cb173fe1a812bdc6bec3084ac9381e9b7f29f5e",
+          "seed": 1523497330,
+          "mutation": {
+            "total": 44,
+            "killed": 42,
+            "timeout": 0,
+            "survived": 1,
+            "no_coverage": 1,
+            "waived": 0,
+            "deferred": 1,
+            "unknown_claim": 0,
+            "errors": 0
+          }
+        }
+      },
+      "history": [
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "PENDING",
+          "to": "CLAIMS_READY",
+          "by": "gate",
+          "command": "claims",
+          "reason": "5 claims checked; waiting for triage"
+        },
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "CLAIMS_READY",
+          "to": "APPROVED",
+          "by": "gate",
+          "command": "lock",
+          "reason": "triaged by fixture-answer-key: 3 intended, 1 known bug, 1 unknown"
+        },
+        {
+          "at": "2026-12-05T21:12:09Z",
+          "from": "APPROVED",
+          "to": "TESTED",
+          "by": "gate",
+          "command": "gate",
+          "reason": "round 1: every check passed"
+        }
+      ]
+    },
+    {
+      "id": "get-accounts-id-balance",
+      "method": "GET",
+      "path": "/accounts/:id/balance",
+      "handler": {
+        "path": "src/routes/accounts.js",
+        "line_start": 5,
+        "line_end": 14
+      },
+      "reach": [
+        {
+          "path": "src/routes/accounts.js",
+          "kind": "handler",
+          "line_start": 5,
+          "line_end": 14,
+          "lines": 10
+        },
+        {
+          "path": "src/lib/http.js",
+          "kind": "shared",
+          "lines": 16
+        },
+        {
+          "path": "src/app.js",
+          "kind": "shared",
+          "line_start": 15,
+          "line_end": 22,
+          "lines": 8
+        }
+      ],
+      "owner_of": [],
+      "churn": 1,
+      "risk": {
+        "score": 1.26,
+        "factors": {
+          "method": 0.0,
+          "edges": 0.0,
+          "churn": 1.0,
+          "reach": 0.26
+        }
+      },
+      "status": "TESTED",
+      "rounds": 0,
+      "blocked_reason": null,
+      "counts": {
+        "claims": 4,
+        "intended": 3,
+        "known_bug": 0,
+        "unknown": 1,
+        "tests": 3,
+        "todo": 0,
+        "waived": 3
+      },
+      "evidence": {
+        "claims_sha256": "1b60f65d07feaaefd4104a2f32ece67bee72e4211dafe02989bfa2c9c74a3ffc",
+        "lock_sha256": "6cecdb257c66bf1526ed8a3c6a413c16e268e33be73ae3af361c2690af1a9e9d",
+        "triaged_by": "fixture-answer-key",
+        "answer_id": null,
+        "waivers_sha256": "5f1ca3e575a3bc71864a2c678f3becc93851e7ddbdc2eb1396e743ad3d58c280",
+        "gate": {
+          "round": 1,
+          "at": "2026-12-05T21:12:36Z",
+          "report_sha256": "be6d617d4a6a9524162192bf3b44ed63c1a643ce878405c7a3ff915de43e3f02",
+          "tests_sha256": "bcbf2fbc37db82049239b2630ec3a953a356208f721ba35b5b2a2c4f34c0d417",
+          "seed": 62956876,
+          "mutation": {
+            "total": 37,
+            "killed": 33,
+            "timeout": 0,
+            "survived": 2,
+            "no_coverage": 2,
+            "waived": 3,
+            "deferred": 0,
+            "unknown_claim": 0,
+            "errors": 0
+          }
+        }
+      },
+      "history": [
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "PENDING",
+          "to": "CLAIMS_READY",
+          "by": "gate",
+          "command": "claims",
+          "reason": "4 claims checked; waiting for triage"
+        },
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "CLAIMS_READY",
+          "to": "APPROVED",
+          "by": "gate",
+          "command": "lock",
+          "reason": "triaged by fixture-answer-key: 3 intended, 0 known bug, 1 unknown"
+        },
+        {
+          "at": "2026-12-05T21:12:25Z",
+          "from": "APPROVED",
+          "to": "BLOCKED",
+          "by": "gate",
+          "command": "gate",
+          "reason": "survivors: still failing after 3 rounds"
+        },
+        {
+          "at": "2026-12-05T21:12:25Z",
+          "from": "BLOCKED",
+          "to": "APPROVED",
+          "by": "person:fixture-answer-key",
+          "command": "reset",
+          "reason": "reopened"
+        },
+        {
+          "at": "2026-12-05T21:12:36Z",
+          "from": "APPROVED",
+          "to": "TESTED",
+          "by": "gate",
+          "command": "gate",
+          "reason": "round 1: every check passed"
+        }
+      ]
+    },
+    {
+      "id": "get-customers-id-orders",
+      "method": "GET",
+      "path": "/customers/:id/orders",
+      "handler": {
+        "path": "src/routes/orders.js",
+        "line_start": 65,
+        "line_end": 72
+      },
+      "reach": [
+        {
+          "path": "src/routes/orders.js",
+          "kind": "handler",
+          "line_start": 65,
+          "line_end": 72,
+          "lines": 8
+        },
+        {
+          "path": "src/lib/http.js",
+          "kind": "shared",
+          "lines": 16
+        },
+        {
+          "path": "src/app.js",
+          "kind": "shared",
+          "line_start": 15,
+          "line_end": 22,
+          "lines": 8
+        }
+      ],
+      "owner_of": [],
+      "churn": 1,
+      "risk": {
+        "score": 1.21,
+        "factors": {
+          "method": 0.0,
+          "edges": 0.0,
+          "churn": 1.0,
+          "reach": 0.21
+        }
+      },
+      "status": "TESTED",
+      "rounds": 0,
+      "blocked_reason": null,
+      "counts": {
+        "claims": 4,
+        "intended": 2,
+        "known_bug": 0,
+        "unknown": 2,
+        "tests": 2,
+        "todo": 0,
+        "waived": 0
+      },
+      "evidence": {
+        "claims_sha256": "9ab1d09b10876df2f7a64be71cef68c12386e6d0cbe09a83a617a73a26a689a9",
+        "lock_sha256": "acec1eca9b5fd24479580240a9a63c2cd9dfb2ea34861d60ac20ce08360dccc8",
+        "triaged_by": "fixture-answer-key",
+        "answer_id": null,
+        "gate": {
+          "round": 1,
+          "at": "2026-12-05T21:12:40Z",
+          "report_sha256": "e49287aaf42fff1c4567f45f3578d9ef444fdfa5a8fc0f45235755f19b245faf",
+          "tests_sha256": "de9b6dda32c977c741fe6fa043ec5a54b61ebee0a14bcfcd43c1292e30f7f8a6",
+          "seed": 1775423643,
+          "mutation": {
+            "total": 29,
+            "killed": 28,
+            "timeout": 0,
+            "survived": 0,
+            "no_coverage": 1,
+            "waived": 0,
+            "deferred": 0,
+            "unknown_claim": 0,
+            "errors": 0
+          }
+        }
+      },
+      "history": [
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "PENDING",
+          "to": "CLAIMS_READY",
+          "by": "gate",
+          "command": "claims",
+          "reason": "4 claims checked; waiting for triage"
+        },
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "CLAIMS_READY",
+          "to": "APPROVED",
+          "by": "gate",
+          "command": "lock",
+          "reason": "triaged by fixture-answer-key: 2 intended, 0 known bug, 2 unknown"
+        },
+        {
+          "at": "2026-12-05T21:12:40Z",
+          "from": "APPROVED",
+          "to": "TESTED",
+          "by": "gate",
+          "command": "gate",
+          "reason": "round 1: every check passed"
+        }
+      ]
+    },
+    {
+      "id": "get-health",
+      "method": "GET",
+      "path": "/health",
+      "handler": {
+        "path": "src/app.js",
+        "line_start": 26,
+        "line_end": 28
+      },
+      "reach": [
+        {
+          "path": "src/app.js",
+          "kind": "handler",
+          "line_start": 26,
+          "line_end": 28,
+          "lines": 3
+        },
+        {
+          "path": "src/app.js",
+          "kind": "shared",
+          "line_start": 15,
+          "line_end": 22,
+          "lines": 8
+        }
+      ],
+      "owner_of": [],
+      "churn": 1,
+      "risk": {
+        "score": 1.08,
+        "factors": {
+          "method": 0.0,
+          "edges": 0.0,
+          "churn": 1.0,
+          "reach": 0.08
+        }
+      },
+      "status": "APPROVED",
+      "rounds": 2,
+      "blocked_reason": null,
+      "counts": {
+        "claims": 1,
+        "intended": 1,
+        "known_bug": 0,
+        "unknown": 0,
+        "tests": 1,
+        "todo": 0,
+        "waived": 0
+      },
+      "evidence": {
+        "claims_sha256": "8f80e283f2cd995037661c69d345ee9d43ce83a1040731340004eb2762069beb",
+        "lock_sha256": "3bf9a747623ae2fd20f81024b229b98390036d57cebe0681457aa13d274e564f",
+        "triaged_by": "fixture-answer-key",
+        "answer_id": null,
+        "gate": {
+          "round": 1,
+          "at": "2026-12-05T21:12:42Z",
+          "report_sha256": "0b67e234aba486d4de635c962698a5dfe7be9aa9e114aef1ed7c414badfa5578",
+          "tests_sha256": "12fe995d07e03681aecf7b0430ab96d33b64ef3531fc88ad55c979c317e2fc8d",
+          "seed": 1943270977,
+          "mutation": {
+            "total": 15,
+            "killed": 6,
+            "timeout": 0,
+            "survived": 0,
+            "no_coverage": 9,
+            "waived": 0,
+            "deferred": 0,
+            "unknown_claim": 0,
+            "errors": 0
+          }
+        }
+      },
+      "history": [
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "PENDING",
+          "to": "CLAIMS_READY",
+          "by": "gate",
+          "command": "claims",
+          "reason": "1 claims checked; waiting for triage"
+        },
+        {
+          "at": "2026-12-05T21:11:10Z",
+          "from": "CLAIMS_READY",
+          "to": "APPROVED",
+          "by": "gate",
+          "command": "lock",
+          "reason": "triaged by fixture-answer-key: 1 intended, 0 known bug, 0 unknown"
+        },
+        {
+          "at": "2026-12-05T21:12:42Z",
+          "from": "APPROVED",
+          "to": "TESTED",
+          "by": "gate",
+          "command": "gate",
+          "reason": "round 1: every check passed"
+        },
+        {
+          "at": "2026-12-05T21:12:42Z",
+          "from": "TESTED",
+          "to": "APPROVED",
+          "by": "gate",
+          "command": "gate",
+          "reason": "the test files do not match the approved claims one to one"
+        }
+      ]
+    }
+  ],
+  "removed_routes": [],
+  "seal": "c592c2ebce6675151b9096430852678332555d2129947c67dab6cbe2e87a729f"
+}

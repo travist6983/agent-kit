@@ -58,6 +58,10 @@ between steps; workflow variables are not a seam.
 | `dev-onboard-why` | atomic | The why lens: reasons from the record (commits, pull requests, decision docs) or marked as inference; refs checked | `dev-onboard-card.json` → `cards/<area>.why.json` | none |
 | `dev-onboard-teach` | atomic | Explain the map to a person at their pace, from where work enters, keeping every claim's standing; unanswered questions become relearn gaps | `teach-gaps.json` | none |
 | `dev-onboard-map` | atomic | Assemble the map: the architect's lens as data, a deterministic merge that keeps a verified claim only while unchanged, and a lint for uncited claims, broken cites and two owners | `dev-onboard-map.json` → `map.json` | none |
+| `dev-backfill-foundation` | atomic | The backfill's prerequisite: schema baseline, lookup seeds a person names, factories, a throwaway Postgres with every test rolled back, an app that builds without a port and fakes only at the edge; `foundation_check.py` scans and records the sign-off | `foundation.lock.json` | none |
+| `dev-backfill-seam-map` | atomic | Stage 1, no model: every route from the booted app's router, its handler lines, reach, churn and a declared risk rank | `dev-backfill-seam-map.json` → `seam-map.json` | none |
+| `dev-backfill-claims` | atomic | Stage 2: plain-language behaviour claims for one route, each citing its lines; suspects flagged, nothing decided, no test code | `dev-backfill-claims.json` → `claims/<route>.json` | none |
+| `dev-backfill-write` | atomic | Stage 4: one test file per approved claim through the harness; a known bug is a todo test of the correct behaviour; closes the gate's exact gaps or proposes a waiver; `tests/routes/**` only | test files; `waivers/<route>.proposed.json` | none |
 | `qa-explore` | producer | Walk a feature before there is a bug; map it; propose expectations; draft a ticket | — | writes `app_map`, `flakiness`; proposes `expectations` |
 | `human-explore` | producer | A human drives; the only path that blesses an expectation to canonical | — | writes canonical `expectations` |
 | `qa-dream` | producer | Scheduled consolidation: deterministic harvest, outbox replay, compressed lessons | dream brief + report | writes `app_map`, `fix_lessons`, `flakiness`, metrics; proposes `expectations` |
@@ -68,6 +72,7 @@ between steps; workflow variables are not a seam.
 | `dev-loop-feature-complete` | recipe | Recipe ④: story → plan → implement → verify vs acceptance criteria → stage | — | via atoms |
 | `dev-loop-pr-review` | recipe | Recipe ⑤: the scheduled, bounded PR-review sweep; dry-run until armed | — | via atoms |
 | `dev-loop-onboard` | recipe | The onboarding loop: survey, how ∥ why per area, map, blind quiz, relearn only what was lost, write back verified claims; read only on the target repo | `dev-loop-onboard.json` → `route.json` | writes `lessons` (kind `codebase`) and metrics through its write back |
+| `dev-loop-backfill-tests` | recipe | backfill-tests: tests for a Koa + Postgres codebase that has none, every test proved able to fail; a person triages every claim; only `backfill_gate.py` moves a route's status | `dev-loop-backfill-tests.json` → `gate/<route>/round-<n>.json`; `dev-loop-backfill-tests.ledger.json` → `ledger.json` | writes `lessons` (known bugs a person marked) and metrics through its write back |
 | `qa-loop-release-ac` | recipe | Every acceptance scenario in a release, from its version number, to a per-ticket matrix | `qa-loop-release-ac.json` → `ac-matrix.json` | — |
 | `qa-run-chatbot` | integration | Run a conversational test set and grade every case; the chat sibling of `qa-run-case` | `qa-run-chatbot.json` → `chatbot-run.json` | — |
 | `qa-ui-parity-sweep` | integration | Baseline vs candidate environment, graded differences, coverage per route; read-only, time-boxed | `parity-report.md` | writes metrics + source-map rows |
@@ -291,13 +296,48 @@ never a silent skip and never an unclassified retry.
 - Outputs: under `<evid_root>/onboard/<project>/`: every stage's files, `quiz/round-<n>/route.json` (contract `dev-loop-onboard.json`) and `carryover.json`, `writeback.json`, `decisions.tsv`.
 - Brain: `onboard_writeback.py`, dry run by default: verified `owner`, `rule`, `gotcha`, `command` and `where` claims as `active` lessons of kind `codebase`; unverified ones stay in the map (`proposed`, from a passed map, only with `--propose-unverified`); metrics `onboard_quiz_score`, `onboard_bad_key_rate`, `onboard_rounds_to_pass` · Stops: `onboard_loop` bounds, R5, R9; never edits the target repo, opens a pull request or posts anywhere.
 
+### The test backfill lane
+
+Design: `docs/backfill-tests.md`. `APP` is the directory holding `backfill.config.json`; route state (ledger, claims, triage, locks, waivers) lives in the target repo under its `state_dir`; run evidence under `<evid_root>/backfill-<project>/`.
+
+**`dev-backfill-foundation`**
+- Purpose: make an untested app testable before any test exists, changing as little as possible: a schema baseline from a schema-only dump, seeds for lookup tables only, per-test factories, a throwaway Postgres in Docker with each test in a rolled-back transaction, the app building without a port, fakes only at declared edge modules.
+- Inputs: the owner's schema-only dump, the lookup tables they name and a data-only dump of those, the outside services the app calls. Never a connection to a database with real data.
+- Outputs: `backfill.config.json`, `db/schema.sql`, `db/seeds/*`, `tests/harness/*` (generic files byte-identical to the kit's `assets/harness/`), one seam commit in `src/`, and `foundation.lock.json` from `foundation_check.py --sign --by` (hashes of the schema and every seed).
+- Brain: none · Stops: a seed for a table off the allowlist, a key-shaped or person-shaped value, row data or credentials in the schema, a port open beyond loopback, an edited generic harness file → findings, nothing signed; the seam diff and the seed review each wait on a blocking `ask_human`; never fixes a bug it notices.
+
+**`dev-backfill-seam-map`**
+- Purpose: list what there is to test, with no model: `seam_map.py` boots the app without a port, reads the router's own table, locates each handler through the engine, follows the modules it names and the app-level middleware, counts churn, and ranks by method + edge weights + log2 churn + log2 size.
+- Inputs: `APP`. Outputs: `seam-map.json`; `backfill_gate.py init` turns it into the ledger (every route `PENDING`, existing statuses kept).
+- Brain: none · Stops: an app that listens when built or exports no `createApp` → exit 1, a foundation gap; `init` refuses without a foundation lock that still matches its files.
+
+**`dev-backfill-claims`**
+- Purpose: say what one route does as claims a person can mark: one observable behaviour each (`response`, `database`, `outbound`), plain language with concrete values, tight cites, the code as it is with doubt in `suspect`. Also turns an `unclaimed-survivor` into a proposed claim.
+- Inputs: `APP`, `ROUTE`, the ledger entry's reach; on a re-run the gate's `retriage` list.
+- Outputs: `claims/<route>.json`; `backfill_gate.py claims` checks it (no code in a statement, cites inside the route's reach) and writes the triage file with every mark at `unknown`.
+- Brain: none · Stops: never writes test code, a mark or a status; never edits `src/`.
+
+**`dev-backfill-write`**
+- Purpose: tests from the lock and only the lock: `<claim>.test.js` for `intended`, `<claim>.todo.test.js` asserting the reviewer's `expected` for `known-bug`, nothing for `unknown`; one scenario per file; assertions on response, rows and outbound calls through the harness.
+- Inputs: `APP`, `ROUTE`, `locks/<route>.lock.json`, `references/harness-api.md`; on a later round `gate/<route>/round-<n>.json`.
+- Outputs: files under `tests/routes/<route>/`; `waivers/<route>.proposed.json` for a mutant no test can reach.
+- Brain: none · Stops: a test of an intended claim that is red is handed back for triage, never bent to the code; never pins a bug; never edits `src/`, the harness, claims, locks or the ledger; never reports a status.
+
+**`dev-loop-backfill-tests`**
+- Purpose: the recipe. Foundation, then seam map → claims (∥ per route) → triage (a person; the run stops at a blocking `ask_human`) → tests (∥ per route) → gate (one route at a time), acting on the gate's `action`: `advance`, `rewrite`, `retriage`, `retry-infra`, `blocked`, `escalate`, `stop-budget`, `halt-paused`.
+- The gate (`backfill_gate.py`, stdlib, no model; `--replay` for the offline suite): lock unchanged → harness unchanged → diff allowlist → one file per approved claim → import allowlist (real boundary, outcomes only) → intended green and todo red → `stable_runs` shuffled runs across time zones → StrykerJS (tap runner, scoped to the route's reach, running only its files). Survivors on an intended claim's lines, a vacuous file, a flaky file and rule violations spend a round; a red test, a green todo, an unclaimed survivor, a pending waiver and stale claims go to a person and spend none; infra spends none. `max_rounds` spent → `BLOCKED`. Known-bug lines are deferred, unknown-claim lines left alone, shared lines the route never runs ignored.
+- Status: `PENDING`, `CLAIMS_READY`, `APPROVED`, `TESTED`, `BLOCKED`, moved only by `backfill_gate.py` (`init`, `claims`, `lock`, `gate`) or a named person (`block`, `reset`, `waive`). `check` re-derives each status from the files beside it; `suite` runs every TESTED route's files together, shuffled; `report` renders the PR section with counts beside each status.
+- Outputs: the ledger and locks in the target repo; `gate/<route>/round-<n>.json` (contract `dev-loop-backfill-tests.json`); `backfill.json` (the rollup the recipe-run pane shows); `report.md`.
+- Brain: `backfill_writeback.py`, dry run by default: each claim a person marked `known-bug` as an `active` lesson of kind `codebase`, plus `backfill_routes_tested`, `backfill_routes_blocked`, `backfill_rounds_to_tested`, `backfill_mutants_killed_ratio`; refuses a ledger that fails `check`.
+- Stops: triage unanswered → stop and wait; never marks a claim; `backfill_tests` bounds, R5, R9; opens its PR through `infra-ship` on a branch, never the default branch. Honest limits: the gate cannot prove a person triaged (a name and the `ask_human` answer are recorded); the import allowlist is a regex; reach is static.
+
 ### Loop recipes
 
 All five `dev-loop-*` recipes share one engine (`dev-loop-defect/references/recipe-engine.md`,
 `scripts/recipe_router.py`, `check_convergence.py`). After every stage the router returns one of
 `advance · re-fix · re-repro · reject · escalate · rollback · stop-budget · halt-paused`; the
 recipe acts on it and nothing else. At loop start, beside the R9 check, the engine's R8 meta-monitor (`scripts/meta_monitor.py`, contract `dev-loop-defect.meta-monitor.json`) returns trip / no-trip / insufficient-data over loop-health metrics; report-only unless a human arms it in `loop-limits.json r8_meta_monitor`, and invoked by prose only, not yet by any runner. `dev-loop-onboard` is not one of the five: it takes no ticket
-and ships nothing, so it has its own router (`onboard_router.py`, in the onboarding lane above). Every external system is a role in `stack.config`; a role at
+and ships nothing, so it has its own router (`onboard_router.py`, in the onboarding lane above). Nor is `dev-loop-backfill-tests`: it takes no ticket, and its router is the gate script (`backfill_gate.py`, in the test backfill lane above). Every external system is a role in `stack.config`; a role at
 `none` yields a structured `blocked` with `adapter-unavailable:<role>`, which escalates.
 
 **`dev-loop-defect`** (①) — `dev-intake → infra-worktree → qa-repro → dev-fix →` [`qa-verify ∥ qa-regression ∥ dev-code-review`, blind, as `Agent` spawns] `→ checker → dev-pre-pr → infra-ship → infra-prod-verify`, teardown in a `finally`. Owns the retry cap, the R5 budget comparison, the R9 pause check and the `fix_lessons` write after verify passes. Stops: any router verdict other than `advance`; `staging_only` set → no prod lane.

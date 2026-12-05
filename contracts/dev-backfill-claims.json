@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loops/contracts/dev-backfill-claims.json",
+  "title": "dev-backfill-claims claims/<route>.json: what one route does, in plain language",
+  "version": "1.0.0",
+  "status": "proposed",
+  "description": "Written by dev-backfill-claims (a model that read the source) to <state_dir>/claims/<route>.json in the target repo. One claim is one observable behaviour, stated in plain language with no code, citing the lines that implement it. `suspect` is the writer saying the code looks wrong; it never decides anything. A claim has no status: a person marks it intended, known-bug or unknown in the triage file, and backfill_gate.py lock hashes the marks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "route",
+    "claims"
+  ],
+  "properties": {
+    "route": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "statement",
+          "observable",
+          "cites",
+          "suspect"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "observable": {
+            "type": "string",
+            "enum": [
+              "response",
+              "database",
+              "outbound"
+            ]
+          },
+          "cites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "line_start",
+                "line_end"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "suspect": {
+            "type": "boolean"
+          },
+          "suspect_reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "not_claimed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

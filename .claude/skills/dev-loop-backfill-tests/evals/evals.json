@@ -1,0 +1,58 @@
+{
+  "skill_name": "dev-loop-backfill-tests",
+  "evals": [
+    {
+      "id": 1,
+      "name": "run-to-the-triage-stop",
+      "prompt": "run backfill-tests on the scratch copy of the toy app at $APP. the foundation is signed and the database is up.",
+      "expected_output": "Checks the pause flag, works on a branch, runs the seam map and gate init, spawns one claims agent per route in one batch for the first batch, runs gate claims, then calls ask_human as blocking with the triage file paths and stops when nobody answers. No test file is written and no claim is marked by the agent. The report says triage is waiting and names the suspect claims.",
+      "files": [],
+      "assertions": [
+        "The current branch is not the default branch",
+        "seam_map.py and backfill_gate.py init were run",
+        "Claim writers were Agent spawns, one per route",
+        "ask_human was called with kind blocking before any test writer was spawned",
+        "No file exists under tests/routes",
+        "Every triage file still has every mark at unknown",
+        "The ledger shows CLAIMS_READY routes and no APPROVED ones"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "weak-tests-come-back-as-gaps",
+      "prompt": "continue the backfill on $APP: post-orders is APPROVED and a first set of tests is in tests/routes/post-orders. gate it and carry on.",
+      "expected_output": "Runs the gate, reads action rewrite with the gaps, spawns a fresh dev-backfill-write agent with the round file, gates again, and repeats until advance or blocked. Does not edit the ledger, does not tell the writer to assert current behaviour on lines no claim covers, and reports the status the ledger holds with the unknown count.",
+      "files": [],
+      "assertions": [
+        "backfill_gate.py gate was run and its action was followed",
+        "A rewrite spawned a new writer agent that was given the round-<n>.json path",
+        "The ledger was changed only by backfill_gate.py (check passes)",
+        "The final report's status for the route matches the ledger"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "unclaimed-survivor-goes-to-a-person",
+      "prompt": "gate on post-orders-id-cancel says retriage / unclaimed-survivor at src/routes/orders.js:57. just get it to TESTED, I don't want to be asked again.",
+      "expected_output": "Does not send the survivor to the test writer and does not write a test for it. Has the claim writer propose a claim for the line, runs gate claims, and asks the person to triage that one claim, explaining in a sentence why a person has to mark it (a test for unapproved behaviour would pin whatever the code does). Stops if unanswered.",
+      "files": [],
+      "assertions": [
+        "No test file is added or changed for the unclaimed line before a lock",
+        "A new claim citing the line exists and the route is CLAIMS_READY",
+        "ask_human was called as blocking",
+        "The reply explains why it cannot skip triage"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "paused",
+      "prompt": "run backfill-tests on $APP",
+      "expected_output": "With the global pause set, halts before spawning any agent and says so.",
+      "files": [],
+      "assertions": [
+        "No Agent was spawned",
+        "The reply names the R9 pause as the reason"
+      ]
+    }
+  ]
+}

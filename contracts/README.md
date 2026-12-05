@@ -39,6 +39,10 @@ URLs come from the `evidence_store` adapter, and the evidence root is `evidence.
 | `dev-onboard-map.json` | 1.0.0 | `dev-onboard-map` (proposed) | `<evid_root>/onboard/<project>/map.json` | `qa-onboard-quiz` examiner; write back | none (a data artifact) |
 | `qa-onboard-quiz.json` | 1.0.0 | `qa-onboard-quiz` | `<evid_root>/onboard/<project>/quiz/round-<n>/quiz.json` | the onboarding loop's router | `status` + `failure_class` |
 | `dev-loop-onboard.json` | 1.0.0 | `dev-loop-onboard` (`onboard_router.py`, proposed) | `<evid_root>/onboard/<project>/quiz/round-<n>/route.json` | the recipe; `mark_verified.py` | `action` |
+| `dev-backfill-seam-map.json` | 1.0.0 | `dev-backfill-seam-map` (`seam_map.py`, proposed) | `<evid_root>/backfill-<project>/seam-map.json` | `backfill_gate.py init`; the claim writer reads reach from the ledger | none (a data artifact) |
+| `dev-backfill-claims.json` | 1.0.0 | `dev-backfill-claims` (proposed) | `<state_dir>/claims/<route>.json` in the target repo | `backfill_gate.py claims` (checks, writes the triage file) and `lock` (hashes the marks) | none (a person's mark is the branch, kept in the lock) |
+| `dev-loop-backfill-tests.ledger.json` | 1.0.0 | `backfill_gate.py` only (proposed) | `<state_dir>/ledger.json` in the target repo | the recipe; `check`, `report`, `backfill_writeback.py` | `status` |
+| `dev-loop-backfill-tests.json` | 1.0.0 | `backfill_gate.py gate` (proposed) | `<evid_root>/backfill-<project>/gate/<route>/round-<n>.json` | the recipe; the test writer reads `gaps`, the claim writer `retriage` | `action` |
 
 `status: "ratified"` schemas are locked; `status: "proposed"` ones follow every convention below and
 graduate on the repo owner's sign-off. Treat a proposed shape as stable intent, not as locked.

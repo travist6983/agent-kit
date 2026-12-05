@@ -38,6 +38,12 @@ const SPINES: Record<string, readonly Stage[]> = {
     ...pick('verify', 'regression', 'review', 'pre-pr'),
     STAGE_ONLY,
   ],
+  // No ticket and no router: the seam map opens the run, then backfill_gate.py keeps a rollup of
+  // the ledger (how many routes are TESTED, BLOCKED or waiting on a person) in backfill.json.
+  'dev-loop-backfill-tests': [
+    { id: 'seam-map', label: 'seam map', file: 'seam-map.json' },
+    { id: 'gate', label: 'gate', file: 'backfill.json' },
+  ],
 }
 
 export const spineFor = (recipe: string | null | undefined): readonly Stage[] =>
@@ -53,7 +59,7 @@ export const ALL_STAGE_FILES: readonly string[] = [
 // recipe_router.py calls the review stage code-review.
 export const stageId = (routerStage: string) => (routerStage === 'code-review' ? 'review' : routerStage)
 
-const GOOD = new Set(['fixed', 'reproduced', 'pass', 'green', 'approve', 'ready', 'safe', 'ship-ok', 'prod-confirmed', 'advance'])
+const GOOD = new Set(['fixed', 'reproduced', 'pass', 'green', 'approve', 'ready', 'safe', 'ship-ok', 'prod-confirmed', 'advance', 'mapped'])
 const WARN = new Set(['warnings', 'partial', 'flaky', 'inconclusive', 'risky', 'unproven'])
 
 export function toneOf(outcome: string | null): Tone {
@@ -145,11 +151,20 @@ export function stageDetail(doc: Record<string, unknown> | undefined): string | 
 export function stageOutcome(id: string, doc: Record<string, unknown> | undefined): string | null {
   if (!doc) return null
   if (id === 'intake') return typeof doc.recipe === 'string' ? 'routed' : 'done'
+  if (id === 'seam-map') return 'mapped'
   for (const field of ['status', 'verdict']) {
     const v = doc[field]
     if (typeof v === 'string') return v
   }
   return 'written'
+}
+
+// Intake names the recipe for a ticket loop. The test backfill takes no ticket: its seam map is
+// the first file it writes, so a run directory that holds one and no intake is a backfill run.
+export function recipeOf(docs: Record<string, Record<string, unknown> | undefined>): string | null {
+  const intake = docs['intake.json']
+  if (typeof intake?.recipe === 'string') return intake.recipe
+  return docs['seam-map.json'] !== undefined ? 'dev-loop-backfill-tests' : null
 }
 
 export function buildRun(
@@ -160,7 +175,8 @@ export function buildRun(
   now: number,
 ): RunView {
   const intake = docs['intake.json']
-  const spine = spineFor(typeof intake?.recipe === 'string' ? intake.recipe : null)
+  const recipe = recipeOf(docs)
+  const spine = spineFor(recipe)
   const rows: StageRow[] = spine.map(s => {
     const file = stageFiles(s).find(f => docs[f] !== undefined)
     const doc = file ? docs[file] : undefined
@@ -183,7 +199,7 @@ export function buildRun(
   return {
     root,
     key,
-    recipe: typeof intake?.recipe === 'string' ? intake.recipe : null,
+    recipe,
     tier: typeof context?.tier === 'string' ? context.tier : null,
     stages,
     verdicts,

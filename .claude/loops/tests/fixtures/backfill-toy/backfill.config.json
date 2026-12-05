@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "project": "backfill-toy",
+  "app_entry": "src/app.js",
+  "create_app": "createApp",
+  "src_dirs": ["src"],
+  "tests_root": "tests/routes",
+  "harness_dir": "tests/harness",
+  "state_dir": "tests/backfill",
+  "writable_globs": ["tests/routes/**"],
+  "edge_modules": {
+    "mail": "src/edges/mail.js",
+    "search": "src/edges/search.js",
+    "tax": "src/edges/tax.js",
+    "payment": "src/edges/payment.js"
+  },
+  "edge_risk": { "payment": 3, "tax": 2, "mail": 1, "search": 1 },
+  "database": {
+    "url": "postgres://postgres@127.0.0.1:55432/backfill_toy",
+    "schema": "db/schema.sql",
+    "seeds": ["db/seeds/order_statuses.sql", "db/seeds/regions.sql"],
+    "lookup_allowlist": ["order_statuses", "regions"]
+  },
+  "stryker": { "concurrency": 2, "timeout_ms": 20000 }
+}

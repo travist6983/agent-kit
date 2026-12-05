@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loops/contracts/dev-loop-backfill-tests.json",
+  "title": "dev-loop-backfill-tests gate result: one route, one round, one action",
+  "version": "1.0.0",
+  "status": "proposed",
+  "description": "Written by dev-loop-backfill-tests (scripts/backfill_gate.py gate, no model) to <evid_root>/backfill-<project>/gate/<route>/round-<n>.json. The recipe acts on `action` and nothing else: advance (TESTED), rewrite (the test writer gets `gaps`, a round was spent), retriage (a person gets `retriage`, no round spent), retry-infra (nobody's work failed), blocked (the route is BLOCKED), escalate, stop-budget, halt-paused. `failure_class` says why. Every gap names a file and, for a surviving mutant, the line, the mutator and the replacement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "route",
+    "round",
+    "max_rounds",
+    "status_before",
+    "status_after",
+    "action",
+    "failure_class",
+    "reason",
+    "checks",
+    "gaps",
+    "retriage",
+    "mutation",
+    "stable",
+    "evidence"
+  ],
+  "properties": {
+    "route": {
+      "type": "string"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_rounds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status_before": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "CLAIMS_READY",
+        "APPROVED",
+        "TESTED",
+        "BLOCKED"
+      ]
+    },
+    "status_after": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "CLAIMS_READY",
+        "APPROVED",
+        "TESTED",
+        "BLOCKED"
+      ]
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "advance",
+        "rewrite",
+        "retriage",
+        "retry-infra",
+        "blocked",
+        "escalate",
+        "stop-budget",
+        "halt-paused"
+      ]
+    },
+    "failure_class": {
+      "type": "string",
+      "enum": [
+        "none",
+        "stale-claims",
+        "harness-changed",
+        "allowlist-violation",
+        "structure",
+        "boundary-violation",
+        "red-test",
+        "todo-green",
+        "flaky",
+        "vacuous-test",
+        "survivors",
+        "unclaimed-survivor",
+        "waiver-pending",
+        "stryker-directive",
+        "scope-too-large",
+        "infra",
+        "budget",
+        "paused"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lock",
+        "harness",
+        "allowlist",
+        "structure",
+        "boundary",
+        "green",
+        "stable",
+        "mutation"
+      ],
+      "properties": {
+        "lock": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "harness": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "allowlist": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "structure": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "boundary": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "green": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "stable": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "mutation": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "claim",
+          "file",
+          "line",
+          "mutator",
+          "replacement",
+          "fingerprint",
+          "detail"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "survivor",
+              "vacuous-test",
+              "flaky",
+              "boundary",
+              "missing-test",
+              "unclaimed-test",
+              "allowlist",
+              "red-test",
+              "todo-green",
+              "unclaimed-survivor",
+              "waiver-pending",
+              "stale-claims"
+            ]
+          },
+          "claim": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutator": {
+            "type": "string"
+          },
+          "replacement": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "retriage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "claim",
+          "file",
+          "line",
+          "mutator",
+          "replacement",
+          "fingerprint",
+          "detail"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "survivor",
+              "vacuous-test",
+              "flaky",
+              "boundary",
+              "missing-test",
+              "unclaimed-test",
+              "allowlist",
+              "red-test",
+              "todo-green",
+              "unclaimed-survivor",
+              "waiver-pending",
+              "stale-claims"
+            ]
+          },
+          "claim": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutator": {
+            "type": "string"
+          },
+          "replacement": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "mutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "killed",
+        "timeout",
+        "survived",
+        "no_coverage",
+        "waived",
+        "deferred",
+        "unknown_claim",
+        "errors"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "killed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "survived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "no_coverage": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "waived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deferred": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown_claim": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "stable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runs",
+        "seed",
+        "timezones"
+      ],
+      "properties": {
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timezones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_sha256",
+        "tests_sha256",
+        "lock_sha256"
+      ],
+      "properties": {
+        "report_sha256": {
+          "type": "string"
+        },
+        "tests_sha256": {
+          "type": "string"
+        },
+        "lock_sha256": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

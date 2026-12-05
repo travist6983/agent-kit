@@ -1,0 +1,108 @@
+{
+  "post-orders": {
+    "C1": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C2": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C3": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C4": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C5": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C6": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C7": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C8": {
+      "mark": "known-bug",
+      "expected": "An order of exactly 100.00 gets ten percent off, the same as any order above it."
+    },
+    "C9": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C10": {
+      "mark": "known-bug",
+      "expected": "A failure the app did not raise itself is answered with the code internal, and nothing from the database reaches the caller."
+    }
+  },
+  "post-orders-id-cancel": {
+    "C1": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C2": {
+      "mark": "known-bug",
+      "expected": "The refund is the order's total, the amount that was charged."
+    },
+    "C3": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C4": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C5": {
+      "mark": "unknown",
+      "expected": ""
+    }
+  },
+  "get-accounts-id-balance": {
+    "C1": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C2": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C3": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C4": {
+      "mark": "unknown",
+      "expected": ""
+    }
+  },
+  "get-customers-id-orders": {
+    "C1": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C2": {
+      "mark": "unknown",
+      "expected": ""
+    },
+    "C3": {
+      "mark": "intended",
+      "expected": ""
+    },
+    "C4": {
+      "mark": "unknown",
+      "expected": ""
+    }
+  },
+  "get-health": {
+    "C1": {
+      "mark": "intended",
+      "expected": ""
+    }
+  }
+}
