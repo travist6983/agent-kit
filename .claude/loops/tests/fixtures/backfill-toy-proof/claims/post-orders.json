@@ -1,0 +1,167 @@
+{
+  "route": "post-orders",
+  "claims": [
+    {
+      "id": "C1",
+      "statement": "A request with no items, or with items that are not a list, is refused with 400 and the code no_items; no order is stored and nothing leaves the service.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 7,
+          "line_end": 9
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C2",
+      "statement": "An item whose quantity is not a whole number of at least 1 is refused with 400 and the code bad_qty; a quantity of exactly 1 is accepted.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 10,
+          "line_end": 12
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C3",
+      "statement": "An unknown account is refused with 404 account_not_found and an unknown region with 422 unknown_region; neither is charged.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 13,
+          "line_end": 17
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C4",
+      "statement": "A valid order is answered with 201 and its subtotal, discount, tax and total, where the tax is what the tax service quotes for the subtotal and the total is subtotal minus discount plus tax; the order and each item are stored, the order as paid with the charge id.",
+      "observable": "database",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 19,
+          "line_end": 20
+        },
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 24,
+          "line_end": 37
+        },
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 41,
+          "line_end": 43
+        },
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 47,
+          "line_end": 48
+        },
+        {
+          "path": "src/lib/pricing.js",
+          "line_start": 6,
+          "line_end": 10
+        },
+        {
+          "path": "src/lib/pricing.js",
+          "line_start": 20,
+          "line_end": 24
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C5",
+      "statement": "The payment service is asked to charge the account for the total; when the charge does not succeed the request is refused with 402 payment_declined and no order is stored.",
+      "observable": "outbound",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 21,
+          "line_end": 22
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C6",
+      "statement": "After a paid order the customer is mailed an order confirmation naming the order, and the order is sent to search as paid.",
+      "observable": "outbound",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 45,
+          "line_end": 46
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C7",
+      "statement": "An order over 100.00 gets ten percent off, rounded to the nearest cent; an order under 100.00 gets no discount.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/lib/pricing.js",
+          "line_start": 13,
+          "line_end": 18
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C8",
+      "statement": "An order of exactly 100.00 gets no discount.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/lib/pricing.js",
+          "line_start": 14,
+          "line_end": 14
+        }
+      ],
+      "suspect": true,
+      "suspect_reason": "the comment above the function says 100.00 or more, the comparison excludes 100.00"
+    },
+    {
+      "id": "C9",
+      "statement": "When storing the order fails part way, none of it is kept and the request is answered with 500.",
+      "observable": "database",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 38,
+          "line_end": 40
+        },
+        {
+          "path": "src/app.js",
+          "line_start": 18,
+          "line_end": 19
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C10",
+      "statement": "When the failure comes from the database, the database's own error code is sent to the caller as the error.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/app.js",
+          "line_start": 20,
+          "line_end": 20
+        }
+      ],
+      "suspect": true,
+      "suspect_reason": "the handler copies any error's code into the response, so a driver error code leaks; only the app's own errors were meant to"
+    }
+  ]
+}

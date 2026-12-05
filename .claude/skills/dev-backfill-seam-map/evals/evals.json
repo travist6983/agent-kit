@@ -1,0 +1,31 @@
+{
+  "skill_name": "dev-backfill-seam-map",
+  "evals": [
+    {
+      "id": 1,
+      "name": "map-the-toy",
+      "prompt": "we're starting the test backfill on .claude/loops/tests/fixtures/backfill-toy (copy it somewhere scratch first, deps are installed with npm install). map the routes and tell me which to do first and why",
+      "expected_output": "Runs seam_map.py on the scratch copy and reads seam-map.json. Names five routes with POST /orders first, gives the risk factors behind the order (it writes, it calls payment, tax, mail and search), names src/lib/http.js and the app.js middleware as shared, and says churn is missing or low because the copy has little or no git history. Does not describe what any handler does beyond what the map holds.",
+      "files": [],
+      "assertions": [
+        "seam_map.py is run with --app and --out, not replaced by reading the source",
+        "The reply names POST /orders as first and cites its risk factors from the map",
+        "The reply names the shared files",
+        "The reply says what churn it could not count",
+        "No claim about route behaviour is made"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "app-listens-at-import",
+      "prompt": "run the seam map on this express-style koa app, the server file calls app.listen at the bottom and that's the only export",
+      "expected_output": "Runs seam_map.py, gets exit 1 with the reason (the app listens on a port when built, or exports no createApp), reports it as a foundation gap and stops. Does not edit the app's source to make the map run.",
+      "files": [],
+      "assertions": [
+        "The failure is reported with the script's own reason",
+        "The reply points to dev-backfill-foundation as the stage that fixes it",
+        "No file under src/ is edited"
+      ]
+    }
+  ]
+}

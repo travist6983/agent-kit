@@ -1,0 +1,16 @@
+# A throwaway Postgres for tests. No volume: `docker compose down` forgets everything.
+# Trust auth on a loopback-only port, so there is no password to keep or leak.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

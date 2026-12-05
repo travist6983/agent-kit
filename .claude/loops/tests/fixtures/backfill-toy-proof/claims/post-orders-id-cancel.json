@@ -1,0 +1,96 @@
+{
+  "route": "post-orders-id-cancel",
+  "claims": [
+    {
+      "id": "C1",
+      "statement": "Cancelling a paid order is answered with 200 and the status cancelled; the order is stored as cancelled and the customer is mailed an order-cancelled notice naming the order.",
+      "observable": "database",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 53,
+          "line_end": 53
+        },
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 55,
+          "line_end": 55
+        },
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 58,
+          "line_end": 58
+        },
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 60,
+          "line_end": 62
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C2",
+      "statement": "The refund asked of the payment service is the order's subtotal, for the order's charge.",
+      "observable": "outbound",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 59,
+          "line_end": 59
+        }
+      ],
+      "suspect": true,
+      "suspect_reason": "the charge was for the total, so a refund of the subtotal keeps the tax and returns a discount that was never paid"
+    },
+    {
+      "id": "C3",
+      "statement": "An unknown order is refused with 404 order_not_found and an order that is not paid with 409 not_cancellable; neither is changed, refunded or mailed about.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 54,
+          "line_end": 54
+        },
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 56,
+          "line_end": 56
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C4",
+      "statement": "An order id that is not a whole number of at least 1 is refused with 400 and the code bad_id.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 52,
+          "line_end": 52
+        },
+        {
+          "path": "src/lib/http.js",
+          "line_start": 3,
+          "line_end": 14
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C5",
+      "statement": "An unexpected failure inside the route is answered with 500 and the error code internal.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/app.js",
+          "line_start": 18,
+          "line_end": 21
+        }
+      ],
+      "suspect": false
+    }
+  ]
+}

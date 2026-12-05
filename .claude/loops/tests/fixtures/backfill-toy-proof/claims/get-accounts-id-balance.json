@@ -1,0 +1,67 @@
+{
+  "route": "get-accounts-id-balance",
+  "claims": [
+    {
+      "id": "C1",
+      "statement": "An account is answered with its id, its balance, and its available funds, which are the balance plus the credit.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/accounts.js",
+          "line_start": 7,
+          "line_end": 7
+        },
+        {
+          "path": "src/routes/accounts.js",
+          "line_start": 9,
+          "line_end": 13
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C2",
+      "statement": "An unknown account is refused with 404 and the code account_not_found.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/accounts.js",
+          "line_start": 8,
+          "line_end": 8
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C3",
+      "statement": "An account id that is not a whole number of at least 1 is refused with 400 and the code bad_id.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/accounts.js",
+          "line_start": 6,
+          "line_end": 6
+        },
+        {
+          "path": "src/lib/http.js",
+          "line_start": 3,
+          "line_end": 14
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C4",
+      "statement": "An unexpected failure inside the route is answered with 500 and the error code internal.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/app.js",
+          "line_start": 18,
+          "line_end": 21
+        }
+      ],
+      "suspect": false
+    }
+  ]
+}

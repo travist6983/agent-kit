@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loops/contracts/dev-loop-backfill-tests.ledger.json",
+  "title": "dev-loop-backfill-tests ledger.json: every route and the status the gate gave it",
+  "version": "1.0.0",
+  "status": "proposed",
+  "description": "Written only by dev-loop-backfill-tests (scripts/backfill_gate.py) to <state_dir>/ledger.json in the target repo. `status` is the branch field. No model writes this file: every move is a `history` entry by `gate` or `person:<name>`, the file carries a `seal` over statuses, rounds and history, and `backfill_gate.py check` re-derives each status from the claims, lock and test files beside it. `counts` sit beside the status because TESTED says nothing about the claims a person marked unknown.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "project",
+    "commit",
+    "seam_map_sha256",
+    "harness_sha256",
+    "limits",
+    "routes",
+    "removed_routes",
+    "seal"
+  ],
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "project": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string"
+    },
+    "seam_map_sha256": {
+      "type": "string"
+    },
+    "harness_sha256": {
+      "type": "string"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_rounds",
+        "stable_runs"
+      ],
+      "properties": {
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stable_runs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "method",
+          "path",
+          "handler",
+          "reach",
+          "owner_of",
+          "churn",
+          "risk",
+          "status",
+          "rounds",
+          "blocked_reason",
+          "counts",
+          "evidence",
+          "history"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "handler": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "line_start",
+              "line_end"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line_start": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "line_end": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "reach": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "kind"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "handler",
+                    "module",
+                    "shared",
+                    "edge"
+                  ]
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "lines": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "owner_of": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "churn": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "score",
+              "factors"
+            ],
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "factors": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "method",
+                  "edges",
+                  "churn",
+                  "reach"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "number"
+                  },
+                  "edges": {
+                    "type": "number"
+                  },
+                  "churn": {
+                    "type": "number"
+                  },
+                  "reach": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CLAIMS_READY",
+              "APPROVED",
+              "TESTED",
+              "BLOCKED"
+            ]
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claims",
+              "intended",
+              "known_bug",
+              "unknown",
+              "tests",
+              "todo",
+              "waived"
+            ],
+            "properties": {
+              "claims": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "intended": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "known_bug": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unknown": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "todo": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "waived": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "description": "What earned the status: claims_sha256, lock_sha256, triaged_by, answer_id, waivers_sha256, gate{round, at, report_sha256, tests_sha256, seed, mutation}. Free-form so the gate can add evidence without a MAJOR bump; `check` reads it."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "from",
+                "to",
+                "by",
+                "command",
+                "reason"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "CLAIMS_READY",
+                    "APPROVED",
+                    "TESTED",
+                    "BLOCKED"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "CLAIMS_READY",
+                    "APPROVED",
+                    "TESTED",
+                    "BLOCKED"
+                  ]
+                },
+                "by": {
+                  "type": "string"
+                },
+                "command": {
+                  "type": "string",
+                  "enum": [
+                    "claims",
+                    "lock",
+                    "gate",
+                    "block",
+                    "reset"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "removed_routes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "seal": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "backfill-toy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small Koa + Postgres order service with planted bugs. Fixture for dev-loop-backfill-tests.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "db:up": "sh tests/harness/db-up.sh",
+    "db:down": "docker compose down -v"
+  },
+  "dependencies": {
+    "@koa/router": "13.1.0",
+    "koa": "2.16.1",
+    "koa-bodyparser": "4.4.1",
+    "pg": "8.13.1"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
+    "light-my-request": "6.6.0"
+  }
+}

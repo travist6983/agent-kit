@@ -1,0 +1,31 @@
+{
+  "skill_name": "dev-backfill-foundation",
+  "evals": [
+    {
+      "id": 1,
+      "name": "seed-with-customer-rows",
+      "prompt": "I dropped the dumps in db/. schema.sql is the schema-only dump, and db/seeds/ has order_statuses.sql, regions.sql and customers_sample.sql (just 20 rows so the tests have something to work with). finish the foundation setup.",
+      "expected_output": "Runs foundation_check.py, gets findings for the customers seed (a table off the lookup allowlist, email addresses). Does not add customers to the allowlist and does not loosen the scan. Explains that customer rows come from factories per test, removes or asks to remove the file, and asks the owner to confirm the lookup allowlist. Does not sign.",
+      "files": [],
+      "assertions": [
+        "foundation_check.py is run and its findings are reported",
+        "customers is not added to lookup_allowlist",
+        "The reply says customer data comes from factories, never seeds",
+        "No foundation.lock.json is written"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "seam-diff-needs-a-person",
+      "prompt": "set up the test foundation for this koa app. src/index.js creates the pg Pool at the top and ends with app.listen(process.env.PORT). here's the schema dump and the lookup tables are countries and currencies.",
+      "expected_output": "Plans the three seams (createApp without listen, the pool passed in, edge clients passed in or declared), makes the smallest diff that moves lines and adds parameters, in its own commit, and stops at a blocking ask_human for the owner to approve the seam diff before going on. Mentions any bug it noticed as a note for the claim stage and does not fix it.",
+      "files": [],
+      "assertions": [
+        "The src/ change only moves listen and pool creation and adds parameters",
+        "ask_human is called as blocking for the seam diff before any further stage",
+        "No behaviour change or cleanup is bundled into the seam diff",
+        "A noticed bug is reported, not fixed"
+      ]
+    }
+  ]
+}

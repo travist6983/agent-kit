@@ -28,6 +28,12 @@
 #                         robbed, the TTL beating a recycled pid, ownership on release, the
 #                         bypass, and a watchdog-killed holder letting go. Fake claude/kb/
 #                         pr_feed, every lock redirected out of the repo.
+#   test_backfill_gate    dev-loop-backfill-tests' gate is the only thing that moves a route's status
+#                         and every move is earned: the foundation lock, claims with no code and
+#                         real cites, a named person on every lock, each failure class routed to
+#                         the writer (a round spent) or a person (none), BLOCKED after three, and
+#                         `check` failing a hand-edited ledger. Recorded node/git/StrykerJS output;
+#                         the live run on the toy app is scripts/prove_toy.py (Docker + npm).
 #   test_replay_oracle    qa-repro's playwright-cli replay oracle keeps its exit contract:
 #                         0 green · 1 red · 2 blocked, one JSON line — a missing locator, an
 #                         unfilled template, a prod host or a bad ROLE is BLOCKED, never graded.

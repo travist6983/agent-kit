@@ -1,0 +1,62 @@
+{
+  "route": "get-customers-id-orders",
+  "claims": [
+    {
+      "id": "C1",
+      "statement": "A customer's orders are listed newest first, each with its id, status and total; a customer with none gets an empty list.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 67,
+          "line_end": 71
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C2",
+      "statement": "Cancelled orders are listed beside open ones.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 68,
+          "line_end": 68
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C3",
+      "statement": "A customer id that is not a whole number of at least 1 is refused with 400 and the code bad_id.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/routes/orders.js",
+          "line_start": 66,
+          "line_end": 66
+        },
+        {
+          "path": "src/lib/http.js",
+          "line_start": 3,
+          "line_end": 14
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "id": "C4",
+      "statement": "An unexpected failure inside the route is answered with 500 and the error code internal.",
+      "observable": "response",
+      "cites": [
+        {
+          "path": "src/app.js",
+          "line_start": 18,
+          "line_end": 21
+        }
+      ],
+      "suspect": false
+    }
+  ]
+}
