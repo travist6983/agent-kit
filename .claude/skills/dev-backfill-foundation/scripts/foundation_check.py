@@ -103,6 +103,14 @@ def check(app, cfg, boot):
     elif sp:
         findings.append("schema: %s does not exist" % sp)
 
+    # a seed file nobody listed is still a file that gets committed: it is scanned by being refused
+    listed_seeds = set(os.path.normpath(r) for r in db.get("seeds") or [])
+    for d in sorted(set(os.path.dirname(r) for r in listed_seeds)):
+        for f in sorted(os.listdir(os.path.join(app, d))) if os.path.isdir(os.path.join(app, d)) else []:
+            rel = os.path.normpath(os.path.join(d, f))
+            if rel not in listed_seeds and os.path.isfile(os.path.join(app, rel)):
+                findings.append("seeds: %s sits beside the seeds but is not listed in database.seeds; list it so it is scanned, or remove it" % rel)
+
     # seeds: lookup tables a person listed, and nothing that looks like a secret or a person
     for rel in db.get("seeds") or []:
         full = os.path.join(app, rel)

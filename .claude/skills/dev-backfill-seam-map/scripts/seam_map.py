@@ -73,6 +73,8 @@ def main():
         notes.append("not a git checkout: churn is 0 for every route, so risk ranks on method, edges and size only")
     elif (git(app, "rev-parse", "--is-shallow-repository") or "").strip() == "true":
         notes.append("shallow clone: churn undercounts")
+    elif int((git(app, "rev-list", "--count", "HEAD") or "0").strip() or 0) < 5:
+        notes.append("fewer than 5 commits: churn says almost nothing, so risk ranks on method, edges and size")
 
     def churn(rel):
         if rel not in churn_cache:

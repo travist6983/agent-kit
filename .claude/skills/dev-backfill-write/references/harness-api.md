@@ -43,6 +43,11 @@ Things that bite:
 - **The harness adds three checks to every scenario:** the app reached no network address but the
   test database, it released every pooled client it took, and it closed every transaction it
   opened. They fail the test with their own message.
+- **A database failure cannot be injected.** To make a write fail, send input that breaks a
+  schema constraint (a missing required column, a failed check). The app sees the driver's own
+  error, code included. Lookup values (statuses, regions) must exist in the seeds.
+- **A todo test prints `not ok ... # TODO`** and exits 0. Run the file to see that it fails, and
+  that it fails on the assertion you meant.
 - **No real network.** A client that is not faked fails with `backfill guard: outbound connection
   ... is not allowed`. That is a missing edge in `adapter.js`, a foundation gap: report it, do not
   work around it.
