@@ -32,7 +32,7 @@ and, through the gate script, the ledger. `dev-backfill-claims` reads the routes
 - **Cannot boot (exit 1):** the app listens on a port when it is built, needs a live service to
   load, or exports no `createApp`. That is the foundation stage's job (`dev-backfill-foundation`).
   Say which, and stop; do not edit the app to make the map work.
-- **Thin but honest:** no git history or a shallow clone still writes a map; `notes` says churn is
+- **Thin but honest:** no git history, a shallow clone or a handful of commits still writes a map; `notes` says churn is
   missing or undercounted, so the rank rests on method, edges and size.
 
 ## Procedure
@@ -43,20 +43,24 @@ python3 .claude/skills/dev-backfill-seam-map/scripts/seam_map.py --app "$APP" --
 python3 .claude/skills/dev-loop-backfill-tests/scripts/backfill_gate.py init --app "$APP" --seam "$EVID/seam-map.json"
 ```
 
-`$APP` is the directory holding `backfill.config.json`. `init` refuses to run until the
+Run from the kit root. `$APP` is the directory holding `backfill.config.json` (edge weights are its
+`edge_risk`; an edge with no weight adds 0); an evidence directory the caller gives replaces `$EVID`. `init` refuses to run until the
 foundation is signed, and keeps the status of any route already in the ledger.
 
-Then read the map before handing it on, and say three things in the run's notes:
+Then read the map before handing it on, and say three things in your reply (the map file is the
+script's; do not edit it):
 
 1. **The order.** Risk is method (3 for a route that writes) + the configured weight of each edge
    the route calls + log2(1 + commits touching its files) + log2(1 + lines reached / 50). It only
    orders the work. A route you know matters more than its rank is the owner's call to move.
 2. **What is shared.** Files most routes reach, and all app-level middleware, are `shared`. A
    route is held to the shared lines its own tests run, so shared code is proved by whichever
-   routes exercise it. Lines no route's tests ever run stay unproved, and the report says so.
+   routes exercise it. Lines no route's tests ever run stay unproved, and the report says so. The
+   `owner` the map gives a shared file matters only when the config sets `shared_mutation: "owner"`.
 3. **What the map cannot see.** Reach is static: a handler that calls a module through a
-   registry, an event or a queue reaches more than the map shows. Name any such route; its claim
-   writer needs to know.
+   registry, an event or a queue reaches more than the map shows. A grep for dynamic `require`,
+   `emit`/`on(` and lookups keyed by a variable is enough to name such a route; its claim writer
+   needs to know. That grep is the only reading this stage does.
 
 ## Key principles
 

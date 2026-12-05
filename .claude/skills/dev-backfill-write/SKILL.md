@@ -44,7 +44,8 @@ What comes back, and what each one asks of you:
 | `flaky` | The file gave two answers across shuffled runs; the detail has the seed, time zone and order. | Find the dependence: time, order of rows, a value shared between tests. |
 | `boundary`, `missing-test`, `unclaimed-test`, `allowlist` | The file breaks a rule in the detail. | Fix the file. Delete a test no claim stands behind. Revert anything outside your directory. |
 
-Not yours, so stop and hand back rather than spend a round: a `red-test` (your test of an
+Not yours, so stop and hand back rather than spend a round (say which assertion is red and what
+the code returned; do not propose new claim wording, and leave no probe files behind): a `red-test` (your test of an
 intended claim fails against the code, which means the claim is wrong or the code is: a person
 decides), a survivor you cannot attribute to the claim it is listed under, a missing edge fake or
 factory.
@@ -55,7 +56,8 @@ factory.
   its `cites`, and for a known bug the reviewer's `expected`. The lock is the spec. The claims
   file and the triage file are not: read the lock.
 - `references/harness-api.md`: the whole surface a test may use. Read it first.
-- On a later round: `<evid>/gate/<route>/round-<n>.json`, its `gaps` list.
+- On a later round: `<evid>/gate/<route>/round-<n>.json` (the caller gives the evidence
+  directory), its `gaps` list. After a waiver-only round there is nothing to re-run.
 
 ## Writing the files
 
@@ -66,7 +68,10 @@ for a `known-bug`. Nothing for `unknown`. Each file holds exactly one `scenario`
 `deepEqual` on the whole body, the stored row's columns, the outbound call's arguments. Assert the
 absences too ("nothing is charged" is `h.outbound('payment')` being empty). Put the boundary in
 the test: if the claim says "at least 1", try 0 and 1. That is not gold-plating; a boundary
-nobody tried is the mutant that survives.
+nobody tried is the mutant that survives. One scenario may send several requests. For the
+accepted side of a boundary, asserting it was not refused that way (not 400, not `bad_id`) is
+enough when the rest of the outcome belongs to another claim. Assert the absences your own claim
+names; another claim's outbound calls are that claim's file's job.
 
 **Known bug.** Use `scenario.todo`. Assert the behaviour in `expected`, the reviewer's words,
 never the behaviour in the statement. The test must fail today: the gate runs it and refuses a
@@ -78,8 +83,9 @@ not say (an exact error message, a field the sentence never mentions), that beha
 approval. Leave it; the gate will send the line back to triage as an unclaimed survivor. Reading
 `src/` tells you how to reach a line, not what to assert.
 
-**A mutant no test can reach.** Dead code, a guard a database constraint already enforces, a
-change with no observable effect. Do not contort a test. Add it to
+**A mutant no test can reach.** Dead code, a guard a database constraint already enforces, an
+equivalent change (`<` to `<=` where both give the same result). A gap whose detail says the
+line was never run wants an input that reaches it first; a waiver only if none can. Do not contort a test. Add it to
 `<state_dir>/waivers/<route>.proposed.json`:
 
 ```json
@@ -87,7 +93,9 @@ change with no observable effect. Do not contort a test. Add it to
                 "reason": "balance and credit both carry a >= 0 check, so the sum is never negative" }] }
 ```
 
-The reason has to be something a person can check. They approve or refuse it; a refused one comes
+Those three fields are the whole entry. Create the `waivers/` directory if it is missing; this
+file is the one thing outside your route's directory the gate lets you write. The reason has to
+be something a person can check. They approve or refuse it; a refused one comes
 back as a gap.
 
 ## Report

@@ -31,10 +31,10 @@ triages; `dev-backfill-write` writes tests from what they approve.
 - **Accepted:** `backfill_gate.py claims --route <id>` prints `ok: true` and the route becomes
   `CLAIMS_READY`. The script, not you, moves the status.
 - **Refused (exit 1):** the errors name the claim. Fix the file and run it again. The usual
-  causes: code in a statement, a cite to a file the route does not reach, a cite past the end of
+  causes: code in a statement (backticks, arrows, call syntax, operators like `===`), a cite to a file the route does not reach, a cite past the end of
   the file, a suspect claim with no reason.
 - **Nothing to claim:** a route whose handler only delegates to code the seam map could not see.
-  Write the claims you can cite, list the rest under `not_claimed`, and say so.
+  Write the claims you can cite, list the rest under `not_claimed` (a list of plain sentences), and say so.
 
 ## Inputs
 
@@ -73,6 +73,15 @@ triages; `dev-backfill-write` writes tests from what they approve.
 - **Include the failure paths.** Refusals, not-found, the error handler, what is left behind when
   a step fails half way. They are where untested code is usually wrong. If you cannot tell how a
   path is reached, claim it anyway and say so in `suspect_reason`; the person can mark it unknown.
+- **Edge modules cannot be cited.** They are faked in tests and never mutated. Cite the line in
+  the route that makes the call.
+- **A suspect with no line of its own** (a check that is missing, steps in the wrong order) cites
+  the narrowest line where it shows, and its `suspect_reason` names any other claim on that line.
+  If the person marks it a known bug, mutants on that line are set aside for every claim there;
+  they need to know that when they mark it.
+- **How fine to cut.** Split where two parts could get different marks or need different inputs
+  to see. Do not split one outcome into its fields. A long list is fine; a claim nobody can mark
+  is not.
 - **Shared code counts.** If the route runs shared lines (an id parser, the error middleware),
   the behaviour it gets from them is this route's claim too, cited to the shared file.
 

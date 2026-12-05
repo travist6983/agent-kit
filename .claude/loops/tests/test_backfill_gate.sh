@@ -186,6 +186,8 @@ def has(d, text):
     return d["_rc"] == 1 and any(text in f for f in d.get("findings", []))
 d = found(lambda a: open(os.path.join(a, "db/seeds/regions.sql"), "a").write("INSERT INTO public.customers (email, name) VALUES ('a@example.com', 'x');\n"))
 ck("seed for a table off the allowlist is a finding", has(d, "not on the lookup allowlist"))
+d = found(lambda a: open(os.path.join(a, "db/seeds/customers_sample.sql"), "w").write("INSERT INTO public.customers (email, name) VALUES ('a@example.com', 'x');\n"))
+ck("a seed file nobody listed is a finding, not a file the scan never opens", has(d, "not listed in database.seeds"))
 d = found(lambda a: open(os.path.join(a, "db/seeds/regions.sql"), "a").write("INSERT INTO public.regions (code, name) VALUES ('w', 'pat.lee@corp-mail.io');\n"))
 ck("an email in a seed row is a finding", has(d, "an email address"))
 d = found(lambda a: open(os.path.join(a, "db/seeds/regions.sql"), "a").write("INSERT INTO public.regions (code, name) VALUES ('k', '" + "9f" * 20 + "');\n"))

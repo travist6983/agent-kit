@@ -41,12 +41,16 @@ a database that holds real data: the schema and any seed rows are files a person
 ## Inputs (from the owner; ask, do not derive)
 
 - A schema-only dump of a reference database: `pg_dump --schema-only --no-owner --no-privileges`.
-  No data. Note the server's major version; the Docker image is pinned to it.
+  No data. Note the server's major version (the dump's header has it; ask if it does not); the
+  Docker image is pinned to it.
 - The names of the lookup tables, and a data-only dump of those tables alone. A lookup table is
   one a person says is one. Nothing is inferred to be reference data from its name or size.
 - Which outside services the app calls (mail, search, tax, payment, ...).
 
 ## What to build
+
+Look at what is already there first; build only what is missing, and skip the seam approval when
+`src/` needs no change.
 
 Copy `assets/` into the app and adapt only what is marked as the app's:
 
@@ -78,6 +82,11 @@ report for the claim stage). Put it in its own commit, show the diff to the owne
 `ask_human` (blocking; "approve the seam diff?"), and do not proceed without a yes. This is the
 one unreviewed-by-tests change the recipe makes to production code, which is why a person reads it.
 
+**A seed the owner asks for that is not a lookup table** (sample customers "so the tests have
+something") is refused with the reason: tests get those rows from factories. Ask before deleting
+the file; never list it, and never add its table to the allowlist. Every `.sql` file beside the
+seeds must be listed or removed, so nothing is committed unscanned.
+
 **Factories** make fake rows per test with obviously fake values (`@example.test` emails). They
 never copy a real row. **Seeds** hold lookup rows only; a factory never writes to a lookup table.
 
@@ -88,7 +97,10 @@ npm install && sh tests/harness/db-up.sh
 python3 .claude/skills/dev-backfill-foundation/scripts/foundation_check.py --app "$APP" --boot
 ```
 
-Then write one throwaway scenario that calls any route and run it, to see the database, the
+If a database already answers on the port, use it; `db-up.sh` started from a second directory
+would try to start another on the same port.
+
+Then write one throwaway scenario that calls a route that writes and calls an outside service, and run it, to see the database, the
 transaction and the guard work together; delete it afterwards (route tests come from claims).
 If it fails with `backfill guard: outbound connection ...`, an edge is missing from `adapter.js`.
 
@@ -100,7 +112,8 @@ python3 .claude/skills/dev-backfill-foundation/scripts/foundation_check.py --app
   --sign --by "<their name>" --answers "$EVID/answers.jsonl" --answer-id "<id>"
 ```
 
-The lock records the hash of the schema and every seed. If one changes, `backfill_gate.py init`
+Outside a recipe run there is no answers file: sign with `--no-answer-evidence`, which records
+that. The lock records the hash of the schema and every seed. If one changes, `backfill_gate.py init`
 refuses until it is reviewed and signed again.
 
 ## Limits to say out loud
