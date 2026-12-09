@@ -9,7 +9,7 @@ SKILLS = ["dev-backfill-claims","dev-backfill-foundation","dev-backfill-seam-map
           "dev-loop-feature-complete","dev-loop-feature-prerelease","dev-loop-hard-defect",
           "human-explore","infra-prod-verify","infra-ship","infra-worktree","qa-explore",
           "qa-dream","qa-kb","qa-onboard-quiz","qa-personas","qa-regression","qa-repro",
-          "qa-verify"]
+          "qa-verify","qa-suite-run","qa-suite-triage","qa-suite-heal","qa-loop-e2e-suite"]
 BUDGET = 1100  # chars ≈ 160 words; audit budget is ~100 words — hard ceiling with headroom
 FORBID = ["carved out of", "copied from create-pr", "decomposed from", "persona packs from",
           "/loop my assigned defects", "whenever a change needs a high-signal review"]

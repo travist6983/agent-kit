@@ -1,0 +1,9 @@
+diff --git a/tests/shop/browse.spec.ts b/tests/shop/browse.spec.ts
+--- a/tests/shop/browse.spec.ts
++++ b/tests/shop/browse.spec.ts
+@@ -8,4 +8,4 @@ test.describe('S-1 browse', () => {
+   test('S-2: selector drift on the buy button', async ({page}) => {
+     await page.setContent(html);
+-    await page.locator('#buy-now').click({timeout: 1500});
++    await page.getByRole('button', {name: 'Add to cart'}).click({timeout: 1500});
+   });

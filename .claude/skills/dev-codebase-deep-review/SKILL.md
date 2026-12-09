@@ -62,7 +62,7 @@ work). It does not review a diff (`dev-code-review`), build a map for agents to 
 - **Repo:** the path given, else `app.repo_dir` of the active project (read through
   `lib.adapters.config`, which resolves `$AGENT_KIT_OVERLAY/projects/$AGENT_KIT_PROJECT/stack.config.json`),
   else the current directory if it is a checkout. Read only, always.
-- **Scope and focus:** from the request, e.g. `printglobe-api/src/cm security`. Default: whole repo,
+- **Scope and focus:** from the request, e.g. `shopfront-api/src/admin security`. Default: whole repo,
   every dimension.
 - **Project brief (optional):** `$AGENT_KIT_OVERLAY/projects/<project>/deep-review.md`. The owner's
   standing context for this repo: why it is being reviewed, which parts are sensitive, known

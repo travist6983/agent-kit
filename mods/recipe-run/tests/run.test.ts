@@ -160,3 +160,24 @@ test('a run with a seam map and no intake is a test backfill, with its own two s
   // an intake still wins: a ticket loop that happens to hold a seam map is not a backfill
   expect(buildRun('/r', 'PROJ-1', { 'intake.json': { recipe: 'dev-loop-defect' }, 'seam-map.json': {} }, [], 1).recipe).toBe('dev-loop-defect')
 })
+
+test('a run with suite-run.json and no intake is an e2e suite run, with its own four stages', async () => {
+  const red = buildRun('/r', 'E2E-20260101-0900', { 'suite-run.json': { status: 'red' } }, [], 1)
+  expect(red.recipe).toBe('qa-loop-e2e-suite')
+  expect(red.stages.map(s => [s.id, s.outcome, s.isCurrent])).toEqual([
+    ['run', 'red', false],
+    ['triage', null, true],
+    ['heal', null, false],
+    ['writeback', null, false],
+  ])
+  const done = buildRun(
+    '/r',
+    'E2E-20260101-0900',
+    { 'suite-run.json': { status: 'red' }, 'triage.json': { next_action: 'heal' }, 'writeback.json': { applied: true } },
+    [],
+    1,
+  )
+  expect(done.stages.map(s => s.id)).toEqual(['run', 'triage', 'heal', 'writeback'])
+  // an intake still wins
+  expect(buildRun('/r', 'PROJ-1', { 'intake.json': { recipe: 'dev-loop-defect' }, 'suite-run.json': {} }, [], 1).recipe).toBe('dev-loop-defect')
+})

@@ -99,6 +99,7 @@ the others reuse the same skills, brain, and safety model.
 | **Pull requests** | Sweep the VCS host for unreviewed PRs, review each once per head commit | `dev-loop-pr-review` |
 | **New codebases** | Survey → read every area two ways → map → blind quiz → relearn only what was missed → remember what was verified → walk a person through it | `dev-loop-onboard`, `dev-onboard-teach` |
 | **Untested code** | Foundation → seam map → behaviour claims → a person triages → tests → a script proves each test can fail | `dev-loop-backfill-tests` |
+| **E2E suites** | Run a repo's Playwright suite, classify every red, heal test-side breakage on a branch, draft app-bug tickets, and recognise the same failure next run | `qa-loop-e2e-suite` |
 | **Learning** | Explore features, propose expectations, consolidate lessons, turn recurring corrections into checks | `qa-explore`, `human-explore`, `qa-dream`, `dev-harden` |
 
 > The win is **composition**: the same atomic skills (repro, fix, verify, regression,
@@ -114,6 +115,7 @@ prerelease   (sensitive, human QA):    intake → provision → repro → fix �
 feature      (story → staged change):  intake → provision → plan → implement → verify → regression → code-review → pre-pr → stage
 pr-review    (scheduled):              feed → checkout → code-review → post (dry-run until authorized)
 backfill     (tests for untested code): foundation → seam map → claims → triage (a person) → tests → integrity gate
+e2e-suite    (a spec suite, scheduled):  preflight → run → re-run flakes → triage → heal on a branch → writeback → report
 ```
 
 Recipes are *thin*: they sequence atomic skills, own the retry/escalate counters and the

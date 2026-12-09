@@ -1,0 +1,404 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/work/shop-e2e/node_modules/.bin/playwright",
+      "test",
+      "--reporter=json,list"
+    ],
+    "configFile": "/work/shop-e2e/playwright.config.ts",
+    "rootDir": "/work/shop-e2e/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/work/shop-e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/work/shop-e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/work/shop-e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/work/shop-e2e/tests",
+        "snapshotDir": "/work/shop-e2e/tests",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "screenshot": "only-on-failure",
+          "trace": "retain-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ],
+      [
+        "list"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "shop/browse.spec.ts",
+      "file": "shop/browse.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "S-1 browse",
+          "file": "shop/browse.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "S-1: product page shows Add to cart",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 75,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-09T20:19:49.017Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "dc15df46ef06467c79cb-6fd1f9fda9c8438b84d9",
+              "file": "shop/browse.spec.ts",
+              "line": 4,
+              "column": 3
+            },
+            {
+              "title": "S-2: selector drift on the buy button",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 1577,
+                      "error": {
+                        "message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#buy-now')\u001b[22m\n",
+                        "stack": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#buy-now')\u001b[22m\n\n    at /work/shop-e2e/tests/shop/browse.spec.ts:10:36",
+                        "location": {
+                          "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                          "column": 36,
+                          "line": 10
+                        },
+                        "snippet": " \u001b[90m  8 |\u001b[39m   test(\u001b[32m'S-2: selector drift on the buy button'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({page}) \u001b[33m=>\u001b[39m {\n \u001b[90m  9 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(html)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 10 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'#buy-now'\u001b[39m)\u001b[33m.\u001b[39mclick({timeout\u001b[33m:\u001b[39m \u001b[35m1500\u001b[39m})\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 11 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 12 |\u001b[39m   test(\u001b[32m'S-3: total is wrong'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({page}) \u001b[33m=>\u001b[39m {\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(html)\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                            "column": 36,
+                            "line": 10
+                          },
+                          "message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#buy-now')\u001b[22m\n\n\n   8 |   test('S-2: selector drift on the buy button', async ({page}) => {\n   9 |     await page.setContent(html);\n> 10 |     await page.locator('#buy-now').click({timeout: 1500});\n     |                                    ^\n  11 |   });\n  12 |   test('S-3: total is wrong', async ({page}) => {\n  13 |     await page.setContent(html);\n    at /work/shop-e2e/tests/shop/browse.spec.ts:10:36"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-09T20:19:49.179Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/work/shop-e2e/test-results/shop-browse-S-1-browse-S-2-selector-drift-on-the-buy-button/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/shop-e2e/test-results/shop-browse-S-1-browse-S-2-selector-drift-on-the-buy-button/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/work/shop-e2e/test-results/shop-browse-S-1-browse-S-2-selector-drift-on-the-buy-button/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                        "column": 36,
+                        "line": 10
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "dc15df46ef06467c79cb-d1cf02ec1d2697e49f65",
+              "file": "shop/browse.spec.ts",
+              "line": 8,
+              "column": 3
+            },
+            {
+              "title": "S-3: total is wrong",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 1586,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"$1\u001b[7m2\u001b[27m.00\"\u001b[39m\nReceived: \u001b[31m\"$1\u001b[7m0\u001b[27m.00\"\u001b[39m\nTimeout:  1500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 1500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    16 × locator resolved to <span id=\"total\">$10.00</span>\u001b[22m\n\u001b[2m       - unexpected value \"$10.00\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"$1\u001b[7m2\u001b[27m.00\"\u001b[39m\nReceived: \u001b[31m\"$1\u001b[7m0\u001b[27m.00\"\u001b[39m\nTimeout:  1500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 1500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    16 × locator resolved to <span id=\"total\">$10.00</span>\u001b[22m\n\u001b[2m       - unexpected value \"$10.00\"\u001b[22m\n\n    at /work/shop-e2e/tests/shop/browse.spec.ts:14:42",
+                        "location": {
+                          "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                          "column": 42,
+                          "line": 14
+                        },
+                        "snippet": " \u001b[90m 12 |\u001b[39m   test(\u001b[32m'S-3: total is wrong'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({page}) \u001b[33m=>\u001b[39m {\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(html)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#total'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'$12.00'\u001b[39m\u001b[33m,\u001b[39m {timeout\u001b[33m:\u001b[39m \u001b[35m1500\u001b[39m})\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 16 |\u001b[39m   test\u001b[33m.\u001b[39mfixme(\u001b[32m'S-4: waits on a product question'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m 17 |\u001b[39m })\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                            "column": 42,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"$1\u001b[7m2\u001b[27m.00\"\u001b[39m\nReceived: \u001b[31m\"$1\u001b[7m0\u001b[27m.00\"\u001b[39m\nTimeout:  1500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 1500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    16 × locator resolved to <span id=\"total\">$10.00</span>\u001b[22m\n\u001b[2m       - unexpected value \"$10.00\"\u001b[22m\n\n\n  12 |   test('S-3: total is wrong', async ({page}) => {\n  13 |     await page.setContent(html);\n> 14 |     await expect(page.locator('#total')).toHaveText('$12.00', {timeout: 1500});\n     |                                          ^\n  15 |   });\n  16 |   test.fixme('S-4: waits on a product question', async () => {});\n  17 | });\n    at /work/shop-e2e/tests/shop/browse.spec.ts:14:42"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-09T20:19:50.926Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/work/shop-e2e/test-results/shop-browse-S-1-browse-S-3-total-is-wrong/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/shop-e2e/test-results/shop-browse-S-1-browse-S-3-total-is-wrong/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/work/shop-e2e/test-results/shop-browse-S-1-browse-S-3-total-is-wrong/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                        "column": 42,
+                        "line": 14
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "dc15df46ef06467c79cb-ccbc59f76a594025fd04",
+              "file": "shop/browse.spec.ts",
+              "line": 12,
+              "column": 3
+            },
+            {
+              "title": "S-4: waits on a product question",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "fixme",
+                      "location": {
+                        "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                        "line": 16,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-09T20:19:52.620Z",
+                      "annotations": [
+                        {
+                          "type": "fixme",
+                          "location": {
+                            "file": "/work/shop-e2e/tests/shop/browse.spec.ts",
+                            "line": 16,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "dc15df46ef06467c79cb-cb2b84d0db04e8ea7fb7",
+              "file": "shop/browse.spec.ts",
+              "line": 16,
+              "column": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "shop/checkout.spec.ts",
+      "file": "shop/checkout.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "S-9 checkout",
+          "file": "shop/checkout.spec.ts",
+          "line": 2,
+          "column": 6,
+          "specs": [
+            {
+              "title": "S-9: places an order",
+              "ok": true,
+              "tags": [
+                "order",
+                "signin"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 75,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-09T20:19:52.764Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "64d960228790d004814c-919f2447e404ce1002cf",
+              "file": "shop/checkout.spec.ts",
+              "line": 3,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-09T20:19:48.860Z",
+    "duration": 4073.1459999999997,
+    "expected": 2,
+    "skipped": 1,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

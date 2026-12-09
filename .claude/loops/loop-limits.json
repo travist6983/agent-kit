@@ -131,5 +131,11 @@
     "routes_per_triage_batch": 5,
     "max_parallel_writers": 3,
     "rule": "The bounds of the test backfill recipe (dev-loop-backfill-tests, docs/backfill-tests.md). READ by backfill_gate.py: max_rounds is how many gate rounds the test writer gets on one route before the gate marks it BLOCKED (the owner's number: three); only a failure that is the writer's work spends a round (survivors, a vacuous test, a flaky test, a boundary, structure or allowlist violation), never one that goes back to a person or an infra fault. stable_runs is how many runs in a row every test file must give the same answer, each in shuffled file order with a recorded seed and a different entry of timezones (the owner's number: five). max_mutants_per_route is the scope above which the gate refuses to grade and marks the route BLOCKED scope-too-large, so a route that reaches too much is split or re-scoped by a person and never run for hours. mutation_timeout_min bounds one StrykerJS run; past it the run is an infra fault and spends no round. READ by the recipe, as prose: routes_per_triage_batch is how many routes' claims a person is handed at once (R10: the person is the bottleneck, and a tired reviewer rubber-stamps), max_parallel_writers is how many test writers run at once. HONESTY: three and five are the owner's; 400, 20, 5 and 3 are ARGUED, NOT MEASURED, from one toy app (96 mutants and a 20 second StrykerJS run on its largest route). There is no kill-rate threshold on purpose: every in-scope mutant on a line an approved claim cites is killed or carries a waiver a person approved, so the number that would be tuned does not exist. Nothing enforces the two recipe numbers but the recipe's own prose."
+  },
+  "e2e_suite_loop": {
+    "_comment": "qa-loop-e2e-suite caps, enforced by e2e_router.py: tests healed per run, attempts per test (a second attempt must be a different diff), and repeats in a flake check. Re-run-unsafe tests (conventions e2e.rerun_unsafe_tags) are never re-run, whatever these say.",
+    "heal_max_tests": 3,
+    "heal_max_attempts": 2,
+    "flake_reruns": 2
   }
 }

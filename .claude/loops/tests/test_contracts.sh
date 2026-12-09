@@ -176,5 +176,17 @@ must_pass "$C/dev-loop-onboard.json" "$C/samples/EXAMPLE-onboard/route.json"
 # negative: an action the recipe does not know and a reader mode that does not exist
 must_fail "$C/dev-loop-onboard.json" "$C/samples/EXAMPLE-onboard-bad-route/route.json"
 
+# e2e suite loop (qa-suite-run / qa-suite-triage / qa-suite-heal): one real red run with a heal
+must_pass "$C/qa-suite-run.json" "$C/samples/EXAMPLE-e2e-suite/suite-run.json"
+must_pass "$C/qa-suite-triage.json" "$C/samples/EXAMPLE-e2e-suite/triage.json"
+must_pass "$C/qa-suite-heal.json" "$C/samples/EXAMPLE-e2e-suite/heal.json"
+# negatives: green with an unquarantined failure (QA-SUITE-RUN-Z1); a low-confidence heal and an app
+# bug with no ticket draft (QA-SUITE-TRIAGE-H1); healed with no commit and a repeated diff (QA-SUITE-HEAL-V1)
+must_fail "$C/qa-suite-run.json" "$C/samples/EXAMPLE-bad-suite-green-with-failure/suite-run.json"
+must_fail "$C/qa-suite-triage.json" "$C/samples/EXAMPLE-bad-triage-healable-low/triage.json"
+must_fail "$C/qa-suite-triage.json" "$C/samples/EXAMPLE-bad-triage-app-bug-no-draft/triage.json"
+must_fail "$C/qa-suite-heal.json" "$C/samples/EXAMPLE-bad-heal-no-commit/heal.json"
+must_fail "$C/qa-suite-heal.json" "$C/samples/EXAMPLE-bad-heal-repeat-diff/heal.json"
+
 echo "  contracts: $pass passed, $fail failed"
 [ "$fail" = 0 ]

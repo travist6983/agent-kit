@@ -1,0 +1,128 @@
+{
+  "run_key": "H2",
+  "mode": "full",
+  "cwd": "/work/shop-e2e",
+  "command": "npx playwright test --reporter=list,json --output=/work/runs/H2/test-results.full",
+  "exit_code": 1,
+  "report_file": "/work/runs/H2/playwright-report.full.json",
+  "duration_ms": 4419,
+  "kb_mode": "off",
+  "status": "red",
+  "report_found": true,
+  "results": {
+    "passed": 2,
+    "failed": 2,
+    "flaky": 0,
+    "skipped": 1,
+    "total": 4
+  },
+  "tests": [
+    {
+      "id": "shop/browse.spec.ts > S-1 browse > S-1: product page shows Add to cart",
+      "file": "shop/browse.spec.ts",
+      "line": 4,
+      "title": "S-1: product page shows Add to cart",
+      "scenario_ids": [
+        "S-1"
+      ],
+      "area": "browse",
+      "tags": [],
+      "status": "passed",
+      "rerun_safe": true,
+      "attempts": 1,
+      "attachments": {}
+    },
+    {
+      "id": "shop/browse.spec.ts > S-1 browse > S-2: selector drift on the buy button",
+      "file": "shop/browse.spec.ts",
+      "line": 8,
+      "title": "S-2: selector drift on the buy button",
+      "scenario_ids": [
+        "S-1",
+        "S-2"
+      ],
+      "area": "browse",
+      "tags": [],
+      "status": "failed",
+      "rerun_safe": true,
+      "attempts": 1,
+      "attachments": {
+        "screenshot": "/work/runs/H2/test-results.full/shop-browse-S-1-browse-S-2-selector-drift-on-the-buy-button/test-failed-1.png",
+        "error_context": "/work/runs/H2/test-results.full/shop-browse-S-1-browse-S-2-selector-drift-on-the-buy-button/error-context.md",
+        "trace": "/work/runs/H2/test-results.full/shop-browse-S-1-browse-S-2-selector-drift-on-the-buy-button/trace.zip"
+      },
+      "error": {
+        "message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#buy-now')\n",
+        "signature": "TimeoutError: locator.click: Timeout <n>ms exceeded. | - waiting for locator('#buy-now')",
+        "location": "/work/shop-e2e/tests/shop/browse.spec.ts:10"
+      }
+    },
+    {
+      "id": "shop/browse.spec.ts > S-1 browse > S-3: total is wrong",
+      "file": "shop/browse.spec.ts",
+      "line": 12,
+      "title": "S-3: total is wrong",
+      "scenario_ids": [
+        "S-1",
+        "S-3"
+      ],
+      "area": "browse",
+      "tags": [],
+      "status": "failed",
+      "rerun_safe": true,
+      "attempts": 1,
+      "attachments": {
+        "screenshot": "/work/runs/H2/test-results.full/shop-browse-S-1-browse-S-3-total-is-wrong/test-failed-1.png",
+        "error_context": "/work/runs/H2/test-results.full/shop-browse-S-1-browse-S-3-total-is-wrong/error-context.md",
+        "trace": "/work/runs/H2/test-results.full/shop-browse-S-1-browse-S-3-total-is-wrong/trace.zip"
+      },
+      "error": {
+        "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#total')\nExpected: \"$12.00\"\nReceived: \"$10.00\"\nTimeout:  1500ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#total') with timeout 1500ms\n  - waiting for locator('#total')\n    16 × locator resolved to <span id=\"total\">$10.00</span>\n       - unexpected value \"$10.00\"\n",
+        "signature": "Error: expect(locator).toHaveText(expected) failed | Locator: locator('#total') | Expected: \"$<n>.<n>\"",
+        "location": "/work/shop-e2e/tests/shop/browse.spec.ts:14"
+      }
+    },
+    {
+      "id": "shop/browse.spec.ts > S-1 browse > S-4: waits on a product question",
+      "file": "shop/browse.spec.ts",
+      "line": 16,
+      "title": "S-4: waits on a product question",
+      "scenario_ids": [
+        "S-1",
+        "S-4"
+      ],
+      "area": "browse",
+      "tags": [],
+      "status": "skipped",
+      "rerun_safe": true,
+      "attempts": 0,
+      "attachments": {}
+    },
+    {
+      "id": "shop/checkout.spec.ts > S-9 checkout > S-9: places an order",
+      "file": "shop/checkout.spec.ts",
+      "line": 3,
+      "title": "S-9: places an order",
+      "scenario_ids": [
+        "S-9"
+      ],
+      "area": "checkout",
+      "tags": [
+        "order",
+        "signin"
+      ],
+      "status": "passed",
+      "rerun_safe": false,
+      "attempts": 1,
+      "attachments": {}
+    }
+  ],
+  "quarantined_failing": [],
+  "global_errors": [],
+  "flakiness_writes": 0,
+  "timing": {
+    "started_at": "2026-12-09T20:29:43Z",
+    "ended_at": "2026-12-09T20:29:43Z",
+    "duration_s": 0.0
+  }
+}

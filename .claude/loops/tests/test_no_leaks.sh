@@ -14,6 +14,7 @@ t "former ticket system"         "\\bji""ra\\b"
 t "former employer names"        "\\be""os\\b|at""las[- ]defect"
 t "former ticket keys"           "\\bD""EV-[0-9]+"
 t "personal projects"            "foun""drkids|ras""cal|lead""-scout|journey""man|pa""lay|a-1""bracket|pocket chro""nicle|ai-kids""-boxes"
+t "client names"                "print""globe|itrans""ition"
 t "personal config and paths"    "claude""-personal|/Users/tra""vis|travis""jterry"
 
 echo "  no_leaks: $pass passed, $fail failed"
