@@ -1,0 +1,22 @@
+{
+  "about": "Copy to <bench out dir>/tasks.json and fill in your own tasks. Prompt paths are relative to the tasks file. A task gives prompt_file, or prompt_file_kit (variants A and C) and prompt_file_bare (variant B). The kit prompt names the ticket and the recipe; the bare prompt carries the ticket text itself, since bare Claude Code has no issue tracker adapter.",
+  "tasks": [
+    {
+      "id": "1",
+      "key": "PROJ-101",
+      "kind": "quick-fix",
+      "title": "Flaky unit test",
+      "start_commit": "0000000",
+      "prompt_file_kit": "prompts/1-kit.md",
+      "prompt_file_bare": "prompts/1-bare.md"
+    },
+    {
+      "id": "2",
+      "key": "PROJ-102",
+      "kind": "medium-feature",
+      "title": "Permanent, searchable notes",
+      "start_commit": "0000000",
+      "prompt_file": "prompts/2.md"
+    }
+  ]
+}

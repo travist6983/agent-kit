@@ -1,0 +1,50 @@
+{
+  "as_of": "2026-11-03",
+  "source": "Anthropic API list prices per million tokens, from the claude-api reference cache. Confirm on the pricing page before you compare runs across a price change.",
+  "notes": [
+    "Cache reads: 0.05x input on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.2, 0.1x on Haiku 5.5. Cache writes: 1.25x input (5 minute) and 2x (1 hour).",
+    "Haiku 5.5 has a second rate card for prompts over 100K tokens (input + cache read + cache write of that request); bench applies it per request.",
+    "fast_multiplier applies to every token type of a fast mode request; that it covers cache tokens too is an assumption.",
+    "Under a Claude subscription these are list price estimates, not a bill. Compare runs with them; don't read them as spend."
+  ],
+  "models": {
+    "claude-opus-5-5": {
+      "input": 4.0,
+      "output": 20.0,
+      "cache_write_5m": 5.0,
+      "cache_write_1h": 8.0,
+      "cache_read": 0.2,
+      "fast_multiplier": 2.0
+    },
+    "claude-fable-5-2": {
+      "input": 8.0,
+      "output": 40.0,
+      "cache_write_5m": 10.0,
+      "cache_write_1h": 16.0,
+      "cache_read": 0.2,
+      "fast_multiplier": 2.0
+    },
+    "claude-sonnet-5-5": {
+      "input": 2.0,
+      "output": 10.0,
+      "cache_write_5m": 2.5,
+      "cache_write_1h": 4.0,
+      "cache_read": 0.1
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "output": 0.5,
+      "cache_write_5m": 0.125,
+      "cache_write_1h": 0.2,
+      "cache_read": 0.01,
+      "long_prompt": {
+        "over_tokens": 100000,
+        "input": 0.5,
+        "output": 2.5,
+        "cache_write_5m": 0.625,
+        "cache_write_1h": 1.0,
+        "cache_read": 0.05
+      }
+    }
+  }
+}

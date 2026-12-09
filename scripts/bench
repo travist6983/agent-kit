@@ -1,0 +1,558 @@
+#!/usr/bin/env python3
+"""bench: run one benchmark task, find its Claude Code session logs, and log score and cost.
+
+    bench where   [--repo PATH] [--config-dir DIR]             where this machine's session logs live
+    bench start   <task> --variant A|B|C [--cut NAME] --repo PATH [--project NAME]
+                  [--interactive | --no-launch] [-- claude args...]
+    bench finish  <run_id> [--session ID ...]                  collect logs, append the results row
+    bench score   <run_id> <0-10> [--hard-fail] [--notes TEXT] grade a run after review
+    bench list                                                 runs so far
+
+Variants: A = full kit (`agent-kit run <project>`), B = bare Claude Code in the repo, C = the kit
+with one piece cut (check the cut out on a kit branch first; --cut names it in the row).
+
+WHY THE LOG HUNT. `agent-kit run` changes into the KIT checkout before it starts Claude Code, so
+Claude Code files the session under the folder named for the kit's path
+(<config>/projects/-...-agent-kit/), not under the target repo's. <config> is $CLAUDE_CONFIG_DIR
+when set (a per-account alias such as claude-<client>), otherwise ~/.claude. Agents a session
+spawns write their own transcript files beside it. So `finish` does not guess one folder: it
+scans every config dir it can resolve, takes the records written during the run whose cwd is the
+kit, the repo or one of their worktrees, then adds every record of those sessions wherever it is.
+
+COST. Two figures, both list-price estimates, not a bill under a subscription:
+  cost_usd_harness  total_cost_usd from `claude -p --output-format json` (headless runs only)
+  cost_usd_est      tokens from the session logs x bench/prices.json, summed over every session
+Compare runs on cost_usd_est: it exists for interactive runs too and counts every session.
+
+Everything is written under --out (default $AGENT_KIT_BENCH_DIR or ~/.agent-kit-bench):
+results.csv and runs/<run_id>/. Nothing is written to the kit, the brain or the target repo,
+apart from the one checkout `start` makes in a bench clone.
+
+SAFETY. `start` checks the target repo out at the task's start commit, so it refuses any repo
+that is not marked as a bench clone (`touch <repo>/.git/agent-kit-bench`) or has local changes.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+KIT = Path(__file__).resolve().parents[1]
+BENCH_MARK = "agent-kit-bench"
+COLUMNS = [
+    "run_id", "date", "task", "variant", "cut", "model_strong", "model_cheap", "effort",
+    "kit_commit", "start_commit", "score", "hard_fail", "cost_usd_est", "cost_usd_harness",
+    "input_tokens", "output_tokens", "cache_write_tokens", "cache_read_tokens", "sessions",
+    "models_used", "wall_min", "human_touches", "notes",
+]
+SLACK_S = 60  # records stamped this close outside the run window still count (clock skew)
+
+
+def die(msg: str, code: int = 2):
+    print(f"bench: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def parse_ts(s) -> datetime | None:
+    if not s or not isinstance(s, str):
+        return None
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def git(repo: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+# ---------- where the logs are ----------
+
+def encode_project_dir(path: Path) -> str:
+    """Claude Code's folder name for a working directory: every non-alphanumeric becomes '-'."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(path))
+
+
+def overlay_runner_config_dir(project: str | None) -> str | None:
+    ov = os.environ.get("AGENT_KIT_OVERLAY")
+    if not (ov and project):
+        return None
+    cfg = Path(ov).expanduser() / "projects" / project / "stack.config.json"
+    try:
+        return ((json.loads(cfg.read_text()).get("runner") or {}).get("config_dir")) or None
+    except (OSError, ValueError):
+        return None
+
+
+def config_dirs(explicit: list[str] | None = None, project: str | None = None) -> list[Path]:
+    """Every Claude Code config dir a run could have written to, most specific first."""
+    cands = list(explicit or [])
+    cands += [os.environ.get("CLAUDE_CONFIG_DIR"), overlay_runner_config_dir(project), "~/.claude"]
+    out: list[Path] = []
+    for c in cands:
+        if not c:
+            continue
+        p = Path(c).expanduser().resolve()
+        if p not in out and (p / "projects").is_dir():
+            out.append(p)
+    return out
+
+
+def worktrees(repo: Path) -> list[Path]:
+    txt = git(repo, "worktree", "list", "--porcelain")
+    return [Path(l[len("worktree "):]) for l in txt.splitlines() if l.startswith("worktree ")]
+
+
+def cmd_where(a) -> int:
+    dirs = config_dirs(a.config_dir, a.project)
+    if not dirs:
+        print("No Claude Code config dir with a projects/ folder found.")
+        print("Checked: --config-dir, $CLAUDE_CONFIG_DIR, the overlay's runner.config_dir, ~/.claude")
+        return 1
+    roots = [("kit (where `agent-kit run` sessions land)", KIT)]
+    if a.repo:
+        repo = Path(a.repo).expanduser().resolve()
+        roots.append(("repo (bare Claude Code sessions)", repo))
+        roots += [("worktree", w) for w in worktrees(repo) if w != repo]
+    roots += [("worktree", w) for w in worktrees(KIT) if w != KIT]
+    for d in dirs:
+        print(f"config dir: {d}")
+        for label, root in roots:
+            folder = d / "projects" / encode_project_dir(root)
+            files = sorted(folder.glob("*.jsonl"), key=lambda p: p.stat().st_mtime) if folder.is_dir() else []
+            state = f"{len(files)} sessions, newest {files[-1].name}" if files else "none yet"
+            print(f"  {label}\n    {folder}  ({state})")
+        names = [p.name for p in (d / "projects").iterdir() if p.is_dir()]
+        hits = [n for n in names if "agent-kit" in n or (a.repo and Path(a.repo).name in n)]
+        if hits:
+            print("  folders that mention the kit or the repo:")
+            for n in sorted(hits):
+                print(f"    {d / 'projects' / n}")
+    return 0
+
+
+# ---------- reading the logs ----------
+
+def iter_records(path: Path):
+    try:
+        with path.open(encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(rec, dict):
+                    yield rec
+    except OSError:
+        return
+
+
+def under(path: str | None, roots: list[Path]) -> bool:
+    if not path:
+        return False
+    p = Path(path)
+    return any(p == r or r in p.parents for r in roots)
+
+
+def collect(dirs: list[Path], roots: list[Path], start: datetime, end: datetime,
+            pinned: set[str] | None = None) -> dict:
+    """Find the run's sessions and sum their usage.
+
+    Pass 1: records stamped inside the window whose cwd is under a root name the sessions (or
+    `pinned` names them outright). Pass 2: every record of those sessions in any file, so agents
+    a session spawned count even when their transcript sits in another folder."""
+    lo, hi = start.timestamp() - SLACK_S, end.timestamp() + SLACK_S
+    files = [f for d in dirs for f in (d / "projects").rglob("*.jsonl") if f.stat().st_mtime >= lo]
+    sessions: set[str] = set(pinned or ())
+    if not pinned:
+        for f in files:
+            for r in iter_records(f):
+                ts = parse_ts(r.get("timestamp"))
+                if ts and lo <= ts.timestamp() <= hi and under(r.get("cwd"), roots) and r.get("sessionId"):
+                    sessions.add(r["sessionId"])
+    usage_by_msg: dict[str, dict] = {}
+    session_info: dict[str, dict] = {}
+    touches = 0
+    for f in files:
+        sid_from_path = next((p for p in f.parts if p in sessions), None)
+        for r in iter_records(f):
+            sid = r.get("sessionId")
+            if sid not in sessions and not sid_from_path:
+                continue
+            sid = sid if sid in sessions else sid_from_path
+            ts = parse_ts(r.get("timestamp"))
+            if ts and not (lo <= ts.timestamp() <= hi):
+                continue  # a resumed session's older turns belong to an earlier run
+            info = session_info.setdefault(sid, {"first": None, "prompt": "", "files": set()})
+            info["files"].add(str(f))
+            if ts and (info["first"] is None or ts < info["first"]):
+                info["first"] = ts
+            msg = r.get("message") if isinstance(r.get("message"), dict) else {}
+            if r.get("type") == "user" and not r.get("isSidechain") and not r.get("isMeta"):
+                content = msg.get("content")
+                if isinstance(content, str) and content.strip():
+                    if not info["prompt"]:
+                        info["prompt"] = content.strip().splitlines()[0][:100]
+                    else:
+                        touches += 1
+            if r.get("type") != "assistant" or not isinstance(msg.get("usage"), dict):
+                continue
+            model = str(msg.get("model") or "")
+            if model.startswith("<"):
+                continue  # synthetic messages carry no real usage
+            key = msg.get("id") or r.get("requestId") or r.get("uuid")
+            usage_by_msg[key] = {"model": model, "usage": msg["usage"]}  # streamed blocks repeat; last wins
+    return {"sessions": session_info, "messages": usage_by_msg, "human_touches": touches}
+
+
+def load_prices(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError) as e:
+        die(f"cannot read prices {path}: {e}")
+
+
+def price_for(model: str, prices: dict) -> dict | None:
+    base = model.split("[")[0]
+    models = prices.get("models", {})
+    if base in models:
+        return models[base]
+    hits = [k for k in models if base.startswith(k)]
+    return models[max(hits, key=len)] if hits else None
+
+
+def summarize(found: dict, prices: dict) -> dict:
+    tot = {"input": 0, "output": 0, "cw": 0, "cr": 0}
+    cost, unknown, models = 0.0, set(), {}
+    for m in found["messages"].values():
+        u, model = m["usage"], m["model"]
+        inp, out = int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
+        cr = int(u.get("cache_read_input_tokens") or 0)
+        cw = int(u.get("cache_creation_input_tokens") or 0)
+        split = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
+        cw1h = int(split.get("ephemeral_1h_input_tokens") or 0)
+        cw5m = cw - cw1h
+        tot["input"] += inp; tot["output"] += out; tot["cw"] += cw; tot["cr"] += cr
+        models[model] = models.get(model, 0) + 1
+        p = price_for(model, prices)
+        if p is None:
+            unknown.add(model)
+            continue
+        lp = p.get("long_prompt")
+        if lp and inp + cr + cw > lp.get("over_tokens", 0):
+            p = {**p, **{k: v for k, v in lp.items() if k != "over_tokens"}}
+        mult = 1.0
+        if u.get("speed") == "fast":
+            if "fast_multiplier" not in p:
+                unknown.add(f"{model} (fast)")
+                continue
+            mult = p["fast_multiplier"]
+        cost += mult * (inp * p["input"] + out * p["output"] + cw5m * p["cache_write_5m"]
+                        + cw1h * p["cache_write_1h"] + cr * p["cache_read"]) / 1_000_000
+    return {"tokens": tot, "cost": round(cost, 4), "unknown": sorted(unknown), "models": models}
+
+
+# ---------- runs ----------
+
+def out_dir(a) -> Path:
+    d = Path(a.out or os.environ.get("AGENT_KIT_BENCH_DIR") or "~/.agent-kit-bench").expanduser()
+    (d / "runs").mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def read_rows(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with path.open(newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def write_rows(path: Path, rows: list[dict]):
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=COLUMNS, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({c: r.get(c, "") for c in COLUMNS})
+    tmp.replace(path)
+
+
+def load_task(tasks_file: Path, task: str) -> dict:
+    try:
+        tasks = json.loads(tasks_file.read_text())
+    except (OSError, ValueError) as e:
+        die(f"cannot read tasks file {tasks_file}: {e}")
+    for t in tasks.get("tasks", []):
+        if str(t.get("id")) == str(task) or t.get("key") == task:
+            return t
+    die(f"task {task} is not in {tasks_file}")
+
+
+def stack_models(project: str | None) -> tuple[str, str]:
+    ov = os.environ.get("AGENT_KIT_OVERLAY")
+    if not (ov and project):
+        return "", ""
+    try:
+        m = json.loads((Path(ov).expanduser() / "projects" / project / "stack.config.json").read_text()).get("models") or {}
+    except (OSError, ValueError):
+        return "", ""
+    return str(m.get("strong") or ""), str(m.get("cheap") or "")
+
+
+def stack_repo_dir(project: str | None) -> Path | None:
+    ov = os.environ.get("AGENT_KIT_OVERLAY")
+    if not (ov and project):
+        return None
+    try:
+        rd = (json.loads((Path(ov).expanduser() / "projects" / project / "stack.config.json").read_text())
+              .get("app") or {}).get("repo_dir")
+    except (OSError, ValueError):
+        return None
+    return Path(rd).expanduser().resolve() if rd else None
+
+
+def cmd_start(a, extra) -> int:
+    od = out_dir(a)
+    tasks_file = Path(a.tasks or od / "tasks.json").expanduser()
+    task = load_task(tasks_file, a.task)
+    repo = Path(a.repo).expanduser().resolve()
+    if not (repo / ".git" / BENCH_MARK).exists():
+        die(f"{repo} is not marked as a bench clone. Use a separate clone of the repo and run "
+            f"`touch {repo}/.git/{BENCH_MARK}` in it; `start` checks out old commits there.")
+    if git(repo, "status", "--porcelain"):
+        die(f"{repo} has local changes; commit or discard them first")
+    if a.variant == "C" and not a.cut:
+        die("variant C needs --cut NAME (the one piece removed on the kit branch)")
+    if a.variant in ("A", "C") and not a.project:
+        die("variants A and C run through `agent-kit run`, so they need --project")
+    if a.variant in ("A", "C"):
+        repo_dir = stack_repo_dir(a.project)
+        if repo_dir and repo_dir != repo:
+            die(f"project {a.project} points app.repo_dir at {repo_dir}, not {repo}; the kit would "
+                "work in that repo. Use a bench project whose repo_dir is the bench clone.")
+    which = "prompt_file_bare" if a.variant == "B" else "prompt_file_kit"
+    prompt_file = Path(task.get(which) or task.get("prompt_file") or "")
+    if not str(prompt_file) or str(prompt_file) == ".":
+        die(f"task {a.task} has no {which} or prompt_file")
+    if not prompt_file.is_absolute():
+        prompt_file = tasks_file.parent / prompt_file
+    try:
+        prompt = prompt_file.read_text()
+    except OSError as e:
+        die(f"cannot read the task prompt {prompt_file}: {e}")
+    start_commit = task.get("start_commit") or ""
+    if start_commit:
+        if subprocess.run(["git", "-C", str(repo), "checkout", "--quiet", "--detach", start_commit]).returncode:
+            die(f"could not check out {start_commit} in {repo}")
+    else:
+        print("bench: task has no start_commit; running on the repo as it is", file=sys.stderr)
+
+    started = now()
+    run_id = f"{started.strftime('%Y%m%dT%H%M%SZ')}-t{task.get('id')}-{a.variant}"
+    rd = od / "runs" / run_id
+    rd.mkdir(parents=True)
+    strong, cheap = stack_models(a.project)
+    manifest = {
+        "run_id": run_id, "task": str(task.get("id")), "task_key": task.get("key", ""),
+        "variant": a.variant, "cut": a.cut or "", "project": a.project or "", "effort": a.effort or "",
+        "repo": str(repo), "kit": str(KIT), "start_commit": start_commit or git(repo, "rev-parse", "HEAD"),
+        "kit_commit": git(KIT, "rev-parse", "--short", "HEAD"), "kit_branch": git(KIT, "branch", "--show-current"),
+        "model_strong": strong, "model_cheap": cheap, "config_dirs_hint": a.config_dir or [],
+        "started_at": started.isoformat(), "mode": "manual" if a.no_launch else ("interactive" if a.interactive else "headless"),
+    }
+    (rd / "run.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    if a.no_launch:
+        print(f"bench: run {run_id} started. Work the task, then run `bench finish {run_id}`.")
+        return 0
+
+    claude = os.environ.get("AGENT_KIT_CLAUDE", "claude")
+    if a.variant == "B":
+        cmd, cwd, env = [claude], repo, dict(os.environ)
+    else:
+        cmd, cwd = [sys.executable, str(KIT / "scripts" / "agent-kit"), "run", a.project], KIT
+        env = dict(os.environ)
+    if a.interactive:
+        print("bench: paste or type the task prompt from", prompt_file, file=sys.stderr)
+        rc = subprocess.run(cmd + list(extra), cwd=cwd, env=env).returncode
+    else:
+        cmd += ["-p", prompt, "--output-format", "json", *extra]
+        res = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
+        rc = res.returncode
+        (rd / "claude-result.json").write_text(res.stdout)
+        if res.stderr:
+            (rd / "claude-stderr.txt").write_text(res.stderr)
+    manifest["exit_code"] = rc
+    (rd / "run.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return finish(od, run_id, a.prices, [], a.config_dir)
+
+
+def harness_result(rd: Path) -> tuple[str, str | None]:
+    try:
+        res = json.loads((rd / "claude-result.json").read_text())
+    except (OSError, ValueError):
+        return "", None
+    if isinstance(res, list):  # some versions print the event list; the result is last
+        res = next((x for x in reversed(res) if isinstance(x, dict) and x.get("type") == "result"), {})
+    cost = res.get("total_cost_usd")
+    return ("" if cost is None else f"{float(cost):.4f}"), res.get("session_id")
+
+
+def finish(od: Path, run_id: str, prices_path: str | None, sessions: list[str], cfg: list[str] | None) -> int:
+    rd = od / "runs" / run_id
+    try:
+        m = json.loads((rd / "run.json").read_text())
+    except (OSError, ValueError):
+        die(f"no run {run_id} under {od / 'runs'}")
+    ended = parse_ts(m.get("ended_at")) or now()
+    m["ended_at"] = ended.isoformat()
+    repo, kit = Path(m["repo"]), Path(m["kit"])
+    roots = [kit, repo, *worktrees(repo), *worktrees(kit)]
+    harness_cost, harness_sid = harness_result(rd)
+    pinned = set(sessions) or None
+    dirs = config_dirs((cfg or []) + list(m.get("config_dirs_hint") or []), m.get("project"))
+    if not dirs:
+        die("no Claude Code config dir found; pass --config-dir (see `bench where`)")
+    found = collect(dirs, roots, parse_ts(m["started_at"]), ended, pinned)
+    if harness_sid and harness_sid not in found["sessions"] and not pinned:
+        notes_extra = f"headless session {harness_sid} not found in logs"
+    else:
+        notes_extra = ""
+    prices = load_prices(Path(prices_path) if prices_path else KIT / "bench" / "prices.json")
+    s = summarize(found, prices)
+    report = {
+        "config_dirs": [str(d) for d in dirs],
+        "sessions": {k: {"first": v["first"].isoformat() if v["first"] else None, "prompt": v["prompt"],
+                         "files": sorted(v["files"])} for k, v in found["sessions"].items()},
+        "tokens": s["tokens"], "cost_usd_est": s["cost"], "cost_usd_harness": harness_cost,
+        "models": s["models"], "unpriced_models": s["unknown"], "prices_as_of": prices.get("as_of"),
+    }
+    (rd / "usage.json").write_text(json.dumps(report, indent=2) + "\n")
+    (rd / "run.json").write_text(json.dumps(m, indent=2) + "\n")
+
+    notes = [n for n in (notes_extra, ("unpriced: " + ", ".join(s["unknown"])) if s["unknown"] else "") if n]
+    if m.get("exit_code"):
+        notes.append(f"claude exit {m['exit_code']}")
+    row = {
+        "run_id": run_id, "date": m["started_at"][:10], "task": m["task"], "variant": m["variant"],
+        "cut": m["cut"], "model_strong": m["model_strong"], "model_cheap": m["model_cheap"],
+        "effort": m["effort"], "kit_commit": m["kit_commit"], "start_commit": m["start_commit"][:12],
+        "score": "", "hard_fail": "", "cost_usd_est": f"{s['cost']:.4f}", "cost_usd_harness": harness_cost,
+        "input_tokens": s["tokens"]["input"], "output_tokens": s["tokens"]["output"],
+        "cache_write_tokens": s["tokens"]["cw"], "cache_read_tokens": s["tokens"]["cr"],
+        "sessions": len(found["sessions"]), "models_used": ";".join(sorted(s["models"])),
+        "wall_min": f"{(ended - parse_ts(m['started_at'])).total_seconds() / 60:.1f}",
+        "human_touches": found["human_touches"], "notes": "; ".join(notes),
+    }
+    results = od / "results.csv"
+    rows = [r for r in read_rows(results) if r.get("run_id") != run_id]
+    old = next((r for r in read_rows(results) if r.get("run_id") == run_id), {})
+    for keep in ("score", "hard_fail"):
+        row[keep] = old.get(keep, "")
+    write_rows(results, rows + [row])
+
+    print(f"bench: {run_id}: {len(found['sessions'])} session(s), est ${s['cost']:.2f}"
+          + (f", harness ${harness_cost}" if harness_cost else "") + f", {row['wall_min']} min")
+    for sid, v in report["sessions"].items():
+        print(f"  {sid}  {v['first']}  {v['prompt']!r}")
+    if not found["sessions"]:
+        print("bench: no sessions found. Check `bench where`, or pass --session <id>.", file=sys.stderr)
+        return 1
+    if len(found["sessions"]) > 1 and not pinned:
+        print("bench: more than one session matched. If one is unrelated, rerun "
+              f"`bench finish {run_id} --session <id> ...` with only the run's sessions.", file=sys.stderr)
+    print(f"bench: grade it with `bench score {run_id} <0-10>`")
+    return 0
+
+
+def cmd_finish(a) -> int:
+    return finish(out_dir(a), a.run_id, a.prices, a.session or [], a.config_dir)
+
+
+def cmd_score(a) -> int:
+    od = out_dir(a)
+    path = od / "results.csv"
+    rows = read_rows(path)
+    hit = [r for r in rows if r.get("run_id") == a.run_id]
+    if not hit:
+        die(f"no row for {a.run_id} in {path}")
+    if not 0 <= a.score <= 10:
+        die("score is 0 to 10")
+    r = hit[0]
+    r["hard_fail"] = "1" if a.hard_fail else "0"
+    r["score"] = "0" if a.hard_fail else f"{a.score:g}"
+    if a.notes:
+        r["notes"] = "; ".join(x for x in (r.get("notes"), a.notes) if x)
+    write_rows(path, rows)
+    print(f"bench: {a.run_id} scored {r['score']}" + (" (hard fail)" if a.hard_fail else ""))
+    return 0
+
+
+def cmd_list(a) -> int:
+    rows = read_rows(out_dir(a) / "results.csv")
+    for r in rows:
+        print(f"{r['run_id']:34} task {r['task']:>3} {r['variant']} {r['cut'] or '-':16} "
+              f"score {r['score'] or '?':>3}  est ${r['cost_usd_est']:>8}  {r['wall_min']:>6} min")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="bench", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--out", help="results folder (default $AGENT_KIT_BENCH_DIR or ~/.agent-kit-bench)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    w = sub.add_parser("where")
+    w.add_argument("--repo")
+    w.add_argument("--project")
+    w.add_argument("--config-dir", action="append")
+    s = sub.add_parser("start")
+    s.add_argument("task")
+    s.add_argument("--variant", required=True, choices=["A", "B", "C"])
+    s.add_argument("--cut")
+    s.add_argument("--repo", required=True)
+    s.add_argument("--project", help="overlay project for `agent-kit run` (use a bench project with its own brain rows)")
+    s.add_argument("--tasks", help="tasks file (default <out>/tasks.json)")
+    s.add_argument("--prices")
+    s.add_argument("--effort", help="recorded in the row; set the effort itself in the claude args or settings")
+    s.add_argument("--config-dir", action="append")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--interactive", action="store_true", help="open a normal session; you drive it")
+    g.add_argument("--no-launch", action="store_true", help="only record the start; run Claude yourself")
+    f = sub.add_parser("finish")
+    f.add_argument("run_id")
+    f.add_argument("--session", action="append", help="count only these session ids (repeatable)")
+    f.add_argument("--prices")
+    f.add_argument("--config-dir", action="append")
+    c = sub.add_parser("score")
+    c.add_argument("run_id")
+    c.add_argument("score", type=float)
+    c.add_argument("--hard-fail", action="store_true")
+    c.add_argument("--notes")
+    sub.add_parser("list")
+    a, extra = ap.parse_known_args()
+    if extra and a.cmd != "start":
+        ap.error(f"unrecognized arguments: {' '.join(extra)}")
+    if extra and extra[0] == "--":
+        extra = extra[1:]
+    if a.cmd == "where":
+        return cmd_where(a)
+    if a.cmd == "start":
+        return cmd_start(a, extra)
+    return {"finish": cmd_finish, "score": cmd_score, "list": cmd_list}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
