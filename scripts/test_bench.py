@@ -226,6 +226,30 @@ class EndToEnd(unittest.TestCase):
         usage = json.loads((self.out / "runs" / run_id / "usage.json").read_text())
         self.assertEqual(usage["config_dirs"], [str(self.cfg.resolve())])
 
+    def test_fixtures_and_bench_branches(self):
+        (self.repo / ".git" / bench.BENCH_MARK).touch()
+        tickets = Path(self.tmp.name) / "tickets"
+        tickets.mkdir()
+        (tickets / "PROJ-1.json").write_text("{}")          # left by an earlier run
+        (tickets / "PROJ-1.comments.md").write_text("old")
+        (self.out / "PROJ-1.md").write_text("# Frozen ticket\nbody\n")
+        tasks = json.loads((self.out / "tasks.json").read_text())
+        tasks["paths"] = {"tickets": str(tickets)}
+        tasks["tasks"][0]["fixtures"] = [{"from": "PROJ-1.md", "to": "{tickets}/PROJ-1.md",
+                                          "clear": ["PROJ-1.json", "PROJ-1.comments.md"]}]
+        tasks["tasks"][0]["branches"] = {"bench/base": self.first}
+        (self.out / "tasks.json").write_text(json.dumps(tasks))
+        r = self.run_bench("start", "1", "--variant", "B", "--repo", str(self.repo), "--no-launch")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(p.name for p in tickets.iterdir()), ["PROJ-1.md"])
+        sha = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "bench/base"],
+                             capture_output=True, text=True).stdout.strip()
+        self.assertEqual(sha, self.first)
+        tasks["tasks"][0]["branches"] = {"main": self.first}
+        (self.out / "tasks.json").write_text(json.dumps(tasks))
+        r = self.run_bench("start", "1", "--variant", "B", "--repo", str(self.repo), "--no-launch")
+        self.assertIn("must start with bench/", r.stderr)
+
     def test_hard_fail_scores_zero(self):
         (self.repo / ".git" / bench.BENCH_MARK).touch()
         self.run_bench("start", "1", "--variant", "B", "--repo", str(self.repo), "--no-launch")

@@ -314,6 +314,35 @@ def stack_models(project: str | None) -> tuple[str, str]:
     return str(m.get("strong") or ""), str(m.get("cheap") or "")
 
 
+def place_fixtures(task: dict, tasks_file: Path) -> list[str]:
+    """Copy a task's frozen inputs (a ticket for the file issue tracker, a PR record for git-local)
+    into the bench project's folders, clearing what an earlier run left beside them. `to` may use
+    {name} from the tasks file's top-level "paths" map; it must resolve to an absolute path."""
+    try:
+        paths = json.loads(tasks_file.read_text()).get("paths") or {}
+    except (OSError, ValueError):
+        paths = {}
+    placed = []
+    for fx in task.get("fixtures") or []:
+        src = tasks_file.parent / fx["from"]
+        try:
+            dest = Path(os.path.expanduser(str(fx["to"]).format_map(paths)))
+        except KeyError as e:
+            die(f"fixture {fx['to']} names {e}, which the tasks file's paths map doesn't define")
+        if not dest.is_absolute():
+            die(f"fixture destination {dest} is not an absolute path")
+        if not src.is_file():
+            die(f"fixture {src} not found")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        for name in fx.get("clear") or []:
+            stale = dest.parent / name
+            if stale.is_file():
+                stale.unlink()
+        dest.write_bytes(src.read_bytes())
+        placed.append(str(dest))
+    return placed
+
+
 def stack_repo_dir(project: str | None) -> Path | None:
     ov = os.environ.get("AGENT_KIT_OVERLAY")
     if not (ov and project):
@@ -361,6 +390,12 @@ def cmd_start(a, extra) -> int:
             die(f"could not check out {start_commit} in {repo}")
     else:
         print("bench: task has no start_commit; running on the repo as it is", file=sys.stderr)
+    for branch, sha in (task.get("branches") or {}).items():
+        if not branch.startswith("bench/"):
+            die(f"task branch {branch} must start with bench/ so a real branch is never moved")
+        if subprocess.run(["git", "-C", str(repo), "branch", "--quiet", "-f", branch, sha]).returncode:
+            die(f"could not point {branch} at {sha} in {repo}")
+    placed = place_fixtures(task, tasks_file)
 
     started = now()
     run_id = f"{started.strftime('%Y%m%dT%H%M%SZ')}-t{task.get('id')}-{a.variant}"
@@ -373,7 +408,7 @@ def cmd_start(a, extra) -> int:
         "repo": str(repo), "kit": str(KIT), "start_commit": start_commit or git(repo, "rev-parse", "HEAD"),
         "kit_commit": git(KIT, "rev-parse", "--short", "HEAD"), "kit_branch": git(KIT, "branch", "--show-current"),
         "model_strong": strong, "model_cheap": cheap, "config_dirs_hint": a.config_dir or [],
-        "started_at": started.isoformat(), "mode": "manual" if a.no_launch else ("interactive" if a.interactive else "headless"),
+        "fixtures": placed, "started_at": started.isoformat(), "mode": "manual" if a.no_launch else ("interactive" if a.interactive else "headless"),
     }
     (rd / "run.json").write_text(json.dumps(manifest, indent=2) + "\n")
     if a.no_launch:

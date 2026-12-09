@@ -34,8 +34,16 @@ everything else those sessions wrote.
 2. For variants A and C, add a bench project to your overlay (`agent-kit init <clone>`) whose
    `app.repo_dir` is the bench clone, and give it its own brain project so runs neither read
    lessons from the real work nor write new ones into it. Wipe it between runs.
-3. Copy `bench/tasks.example.json` to `<out>/tasks.json` with your tasks: start commit and a
-   prompt per variant. Keep the answer out of the prompt.
+3. Point the bench project's `issue_tracker` at the `file` provider and its `vcs_host` at
+   `git-local`. The kit then reads frozen tickets instead of the live tracker, where a finished
+   ticket's comments and linked PR hold the answer, and nothing reaches the real tracker or host.
+4. Copy `bench/tasks.example.json` to `<out>/tasks.json` with your tasks: start commit and a
+   prompt per variant. Keep the answer out of the prompt and out of the frozen ticket.
+
+A task can also list `fixtures` (files copied in at start, with what an earlier run left beside
+them cleared: a frozen `<KEY>.md` ticket for the file tracker, a PR record for git-local) and
+`branches` (`bench/...` names pointed at commits, for a PR review task). `{name}` in a fixture's
+`to` comes from the tasks file's top-level `paths` map.
 
 ## A run
 

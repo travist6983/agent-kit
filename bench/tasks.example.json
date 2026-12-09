@@ -8,7 +8,17 @@
       "title": "Flaky unit test",
       "start_commit": "0000000",
       "prompt_file_kit": "prompts/1-kit.md",
-      "prompt_file_bare": "prompts/1-bare.md"
+      "prompt_file_bare": "prompts/1-bare.md",
+      "fixtures": [
+        {
+          "from": "tickets/PROJ-101.md",
+          "to": "{tickets}/PROJ-101.md",
+          "clear": [
+            "PROJ-101.json",
+            "PROJ-101.comments.md"
+          ]
+        }
+      ]
     },
     {
       "id": "2",
@@ -17,6 +27,32 @@
       "title": "Permanent, searchable notes",
       "start_commit": "0000000",
       "prompt_file": "prompts/2.md"
+    },
+    {
+      "id": "3",
+      "key": "PR-7",
+      "kind": "pr-review",
+      "title": "Review a merged PR as if it were open",
+      "start_commit": "0000000",
+      "branches": {
+        "bench/pr-7": "<head sha>",
+        "bench/pr-7-base": "<base sha>"
+      },
+      "fixtures": [
+        {
+          "from": "fixtures/bench-pr-7.json",
+          "to": "{prs}/bench-pr-7.json",
+          "clear": [
+            "bench-pr-7.md",
+            "bench-pr-7.threads.md"
+          ]
+        }
+      ],
+      "prompt_file": "prompts/3.md"
     }
-  ]
+  ],
+  "paths": {
+    "tickets": "~/bench/my-app-bench/tickets",
+    "prs": "~/bench/my-app-bench/runs/prs"
+  }
 }
