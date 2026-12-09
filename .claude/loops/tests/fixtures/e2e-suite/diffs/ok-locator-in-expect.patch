@@ -1,0 +1,8 @@
+diff --git a/tests/shop/browse.spec.ts b/tests/shop/browse.spec.ts
+--- a/tests/shop/browse.spec.ts
++++ b/tests/shop/browse.spec.ts
+@@ -13,3 +13,3 @@
+     await page.setContent(html);
+-    await expect(page.locator('#total-old')).toHaveText('$10.00', {timeout: 1500});
++    await expect(page.locator('#total')).toHaveText('$10.00', {timeout: 1500});
+   });

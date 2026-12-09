@@ -1,0 +1,5 @@
+diff --git a/fixtures/test.ts b/fixtures/test.ts
+--- a/fixtures/test.ts
++++ b/fixtures/test.ts
+@@ -12,1 +12,0 @@
+-  'shareasale.com',

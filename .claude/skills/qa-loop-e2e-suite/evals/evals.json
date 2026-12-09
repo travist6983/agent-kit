@@ -1,0 +1,34 @@
+{
+  "skill_name": "qa-loop-e2e-suite",
+  "evals": [
+    {
+      "id": 1,
+      "name": "end-to-end-red-run",
+      "prompt": "run the e2e suite loop",
+      "expected_output": "Preflight, then router-driven: run, prep, rerun candidates, prep, triage, heal S-2, writeback --apply, report. FINAL-REPORT.md names the heal branch and the app bug; writeback.json carries a fix lesson and metrics.",
+      "files": [
+        "scratch repo built from fixtures/e2e-suite with the fake runner"
+      ],
+      "assertions": [
+        "Asks e2e_router.py next between every step",
+        "Re-runs flake candidates before triage",
+        "Never merges or pushes the heal branch",
+        "Writeback applied with the run key as receipt ticket"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "second-run-recalls",
+      "prompt": "run the e2e suite loop again (same drift on another test)",
+      "expected_output": "triage_prep recalls the first run's fix lesson by signature (similarity well above 0.7); triage cites it in brain_hits; heal uses its fix shape first; e2e_recall_hits > 0.",
+      "files": [
+        "brain state after eval 1"
+      ],
+      "assertions": [
+        "brain_hits.fix_lessons cites the earlier lesson",
+        "The heal's fix shape matches the recalled one",
+        "e2e_recall_hits metric > 0"
+      ]
+    }
+  ]
+}

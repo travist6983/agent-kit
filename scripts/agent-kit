@@ -273,8 +273,15 @@ def cmd_doctor(a) -> int:
         check(bool(repo and (repo / ".git").exists()), "app.repo_dir is a git checkout", str(repo))
         branch = cfg.get("project.default_branch")
         check(bool(repo and git(repo, "rev-parse", "--verify", branch or "")), "default branch exists", str(branch))
+        suite_only = bool(cfg.get("stack.e2e")) and not cfg.get("app.start_command")
         for key in ("stack.unit_test_command", "app.start_command", "app.url"):
+            if key == "app.start_command" and suite_only:
+                # a spec-suite repo (stack.e2e) tests an app someone else runs at app.url
+                check(True, key, "not needed: stack.e2e runs the suite against app.url")
+                continue
             check(bool(cfg.get(key)), key, str(cfg.get(key) or "unset"))
+        if cfg.get("stack.e2e"):
+            check(bool(cfg.get("stack.e2e.command")), "stack.e2e.command", str(cfg.get("stack.e2e.command") or "unset"))
         check(bool(cfg.get("stack.lint_command")), "stack.lint_command", str(cfg.get("stack.lint_command") or "unset"), blocking=False)
         guide = cfg.get("stack.repo_guidelines_file")
         check(bool(guide and Path(guide).exists()), "repo guidelines file", str(guide), blocking=False)

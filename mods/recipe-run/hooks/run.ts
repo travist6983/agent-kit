@@ -44,6 +44,14 @@ const SPINES: Record<string, readonly Stage[]> = {
     { id: 'seam-map', label: 'seam map', file: 'seam-map.json' },
     { id: 'gate', label: 'gate', file: 'backfill.json' },
   ],
+  // No ticket either: suite-run.json opens an e2e suite run. Heal attempts are many files under
+  // heal/, so the heal stage shows through the writeback that follows it.
+  'qa-loop-e2e-suite': [
+    { id: 'run', label: 'run', file: 'suite-run.json' },
+    { id: 'triage', label: 'triage', file: 'triage.json' },
+    { id: 'heal', label: 'heal', file: null },
+    { id: 'writeback', label: 'writeback', file: 'writeback.json' },
+  ],
 }
 
 export const spineFor = (recipe: string | null | undefined): readonly Stage[] =>
@@ -161,10 +169,12 @@ export function stageOutcome(id: string, doc: Record<string, unknown> | undefine
 
 // Intake names the recipe for a ticket loop. The test backfill takes no ticket: its seam map is
 // the first file it writes, so a run directory that holds one and no intake is a backfill run.
+// The e2e suite loop takes none either: its first file is suite-run.json.
 export function recipeOf(docs: Record<string, Record<string, unknown> | undefined>): string | null {
   const intake = docs['intake.json']
   if (typeof intake?.recipe === 'string') return intake.recipe
-  return docs['seam-map.json'] !== undefined ? 'dev-loop-backfill-tests' : null
+  if (docs['seam-map.json'] !== undefined) return 'dev-loop-backfill-tests'
+  return docs['suite-run.json'] !== undefined ? 'qa-loop-e2e-suite' : null
 }
 
 export function buildRun(

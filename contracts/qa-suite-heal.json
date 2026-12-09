@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loops/contracts/qa-suite-heal.json",
+  "title": "qa-suite-heal heal.json: one attempt to fix one test-side failure, on a branch",
+  "version": "1.0.0",
+  "status": "proposed",
+  "description": "Written by qa-suite-heal (heal.py) to <evid_root>/<run_key>/heal/<slug>-a<attempt>.json. The recipe branches on `status`. healed = the diff passed heal_guard, was applied in the heal worktree, the test re-ran green there, and the change is committed on the heal branch (never merged, never pushed). proposed = the diff passed the guard but the test is not re-run safe, so it is saved as a patch for the next run or a person, not committed. rejected = the guard refused the diff; it is kept as a proposal for a person. failed = applied, re-run still red; the worktree change is reverted. HARD RULE (QA-SUITE-HEAL-V1, validate.py): healed needs guard.ok, verify.result 'passed' and a commit; proposed needs guard.ok and verify.ran false; attempt 2 must carry a diff_sha256 different from previous_diff_sha256.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "run_key", "test_id", "attempt", "diff_sha256", "guard", "verify"],
+  "properties": {
+    "status": {"type": "string", "enum": ["healed", "proposed", "rejected", "failed"]},
+    "run_key": {"type": "string"},
+    "test_id": {"type": "string"},
+    "attempt": {"type": "integer", "minimum": 1},
+    "branch": {"type": "string"},
+    "worktree": {"type": "string"},
+    "diff_file": {"type": "string"},
+    "diff_sha256": {"type": "string"},
+    "previous_diff_sha256": {"type": "string"},
+    "files": {"type": "array", "items": {"type": "string"}},
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "violations"],
+      "properties": {
+        "ok": {"type": "boolean"},
+        "violations": {"type": "array", "items": {"type": "object"}},
+        "warnings": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ran", "result"],
+      "properties": {
+        "ran": {"type": "boolean"},
+        "result": {"type": "string", "enum": ["passed", "failed", "not-run"]},
+        "reason": {"type": "string"},
+        "run_file": {"type": "string"}
+      }
+    },
+    "commit": {"type": "string"},
+    "symptom": {"type": "string", "description": "The failure signature this heal answered."},
+    "root_cause": {"type": "string"},
+    "fix_shape": {"type": "string", "description": "The reusable shape of the change, e.g. 'id selector replaced by role + accessible name'."},
+    "area": {"type": "string"},
+    "app_map_writes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "key", "value"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["selector", "route", "area-tag"]},
+          "key": {"type": "string"},
+          "value": {"type": "object"}
+        }
+      }
+    },
+    "attempt_reason": {"type": "string", "description": "Attempt 2: what changed about the class or fix shape since attempt 1."},
+    "timing": {"type": "object"},
+    "retry_reason": {"type": "string"}
+  }
+}

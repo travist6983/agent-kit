@@ -32,6 +32,9 @@ URLs come from the `evidence_store` adapter, and the evidence root is `evidence.
 | `qa-run-case.json` | 1.0.0 | `qa-run-case` (`DRIVER=cli` default · `chrome`) | `<evid_root>/<key>/case-run.json` | grade + drift (stored verbatim); `steps` → per-step rows | `status` |
 | `qa-run-chatbot.json` | 1.0.0 | `qa-run-chatbot` | `<evid_root>/<key>/chatbot-run.json` | per-case rows | `status` |
 | `qa-diagnose.json` | 1.0.0 | `qa-diagnose` | `<evid_root>/<key>/diagnose.json` | the run record's diagnosis (propose-only) | `failure_layer` |
+| `qa-suite-run.json` | 1.0.0 | `qa-suite-run` (`suite_run.py`, proposed) | `<evid_root>/<run_key>/suite-run.json` · `reruns/<n>.json` | the e2e router; triage prep; validate.py QA-SUITE-RUN-Z1 | `status` |
+| `qa-suite-triage.json` | 1.0.0 | `qa-suite-triage` (proposed) | `<evid_root>/<run_key>/triage.json` | the e2e router (after `check_triage.py`); writeback; validate.py QA-SUITE-TRIAGE-H1 | `next_action` |
+| `qa-suite-heal.json` | 1.0.0 | `qa-suite-heal` (`heal.py`, proposed) | `<evid_root>/<run_key>/heal/<slug>-a<n>.json` | the e2e router (attempt caps); writeback; validate.py QA-SUITE-HEAL-V1 | `status` |
 | `qa-loop-release-ac.json` | 2.0.0 | `qa-loop-release-ac` | `<evid_root>/release-ac/<version>/ac-matrix.json` | QA / release-owner facing | `summary.verdict` |
 | `dev-onboard-survey.json` | 1.0.0 | `dev-onboard-survey` | `<evid_root>/onboard/<project>/survey.json` | how / why fan-out; `dev-onboard-map` seeds areas | none (a data artifact) |
 | `dev-codebase-deep-review.json` | 1.0.0 | `dev-codebase-deep-review` | `<evid_root>/deep-review/<project>/<date>/findings.json` | a person picking finding ids; `check_review.py`; `writeback.py` | none (a data artifact) |

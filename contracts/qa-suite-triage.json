@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loops/contracts/qa-suite-triage.json",
+  "title": "qa-suite-triage triage.json: every red test of a suite run, classified",
+  "version": "1.0.0",
+  "status": "proposed",
+  "description": "Written by qa-suite-triage to <evid_root>/<run_key>/triage.json. The recipe branches on `next_action`. Every failed or flaky, non-quarantined test in suite-run.json has exactly one entry (check_triage.py proves it against the run). Classes, checked in this order: environment (the run's surroundings broke) > flaky (known rate, or flipped on a re-run) > test_bug (the test is wrong about a correct app: selector drift, timing, stale data) > app_bug (the app does the wrong thing) > blocked (a gate or an open product question). HARD RULE (QA-SUITE-TRIAGE-H1, validate.py): healable true needs class test_bug, confidence high or medium, a non-empty fix_hypothesis and screenshot_read true. A low-confidence call is never healed: it goes to a person.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["next_action", "run_key", "failures"],
+  "properties": {
+    "next_action": {
+      "type": "string",
+      "enum": ["report", "heal", "escalate-environment"],
+      "description": "heal = at least one healable test_bug; escalate-environment = an environment failure explains the run (no other class is evidence); report = nothing to heal (flakes, app bugs, blocked, or no reds)."
+    },
+    "run_key": {"type": "string"},
+    "model": {"type": "string"},
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["test_id", "class", "confidence", "evidence", "healable"],
+        "properties": {
+          "test_id": {"type": "string"},
+          "class": {"type": "string", "enum": ["environment", "flaky", "test_bug", "app_bug", "blocked"]},
+          "cause": {"type": "string", "description": "One of the qa-diagnose 9-cause taxonomy names when it applies (e.g. selector-drift, timing, stale-data)."},
+          "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+          "evidence": {"type": "string", "description": "What the screenshot, error and page snapshot showed, in one or two sentences."},
+          "screenshot_read": {"type": "boolean"},
+          "rerun_flipped": {"type": "boolean", "description": "true when a re-run in this run passed after the failure (flaky evidence)."},
+          "brain_hits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "fix_lessons": {"type": "array", "items": {"type": "integer"}},
+              "app_map": {"type": "array", "items": {"type": "integer"}},
+              "lessons": {"type": "array", "items": {"type": "integer"}}
+            },
+            "description": "Brain rows that informed the call: the learning is visible here."
+          },
+          "fix_hypothesis": {"type": "string", "description": "test_bug only: the smallest change that would make the test right."},
+          "healable": {"type": "boolean"},
+          "not_healable_reason": {"type": "string"},
+          "ticket_draft": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "body"],
+            "properties": {"title": {"type": "string"}, "body": {"type": "string"}},
+            "description": "app_bug only: what a person would file."
+          }
+        }
+      }
+    },
+    "env_facts": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Facts about the environment worth remembering (proposed as brain lessons, kind project-fact)."
+    },
+    "attempt": {"type": "integer"},
+    "retry_reason": {"type": "string"},
+    "timing": {"type": "object"}
+  }
+}

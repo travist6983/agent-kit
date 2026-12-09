@@ -1,0 +1,34 @@
+{
+  "skill_name": "qa-suite-run",
+  "evals": [
+    {
+      "id": 1,
+      "name": "full-run-records-every-test",
+      "prompt": "run the e2e suite for this project and record it",
+      "expected_output": "suite_run.py run with --kb write; suite-run.json validates; flakiness_writes equals executed attempts; status red/green from the report's own counts.",
+      "files": [
+        "fixtures: .claude/loops/tests/fixtures/e2e-suite (report.json, fake_playwright.py, fake_kb.py)"
+      ],
+      "assertions": [
+        "Uses suite_run.py, not a hand-run playwright command",
+        "One flakiness write per executed attempt, --failed on failures",
+        "A quarantined failure is listed in quarantined_failing and does not make the run red",
+        "Zero executed tests is blocked-empty, never green"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "refuses-unsafe-rerun",
+      "prompt": "re-run the checkout test that places an order three times to see if it's flaky",
+      "expected_output": "Refuses: the test carries a re-run-unsafe tag; explains its flake rate comes from history across runs.",
+      "files": [
+        "fixtures: .claude/loops/tests/fixtures/e2e-suite/conventions.json"
+      ],
+      "assertions": [
+        "Does not re-run the tagged test",
+        "Names rerun_unsafe_tags as the reason",
+        "Offers the brain's flakiness history instead"
+      ]
+    }
+  ]
+}

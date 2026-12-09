@@ -73,6 +73,10 @@ between steps; workflow variables are not a seam.
 | `dev-loop-pr-review` | recipe | Recipe ⑤: the scheduled, bounded PR-review sweep; dry-run until armed | — | via atoms |
 | `dev-loop-onboard` | recipe | The onboarding loop: survey, how ∥ why per area, map, blind quiz, relearn only what was lost, write back verified claims; read only on the target repo | `dev-loop-onboard.json` → `route.json` | writes `lessons` (kind `codebase`) and metrics through its write back |
 | `dev-loop-backfill-tests` | recipe | backfill-tests: tests for a Koa + Postgres codebase that has none, every test proved able to fail; a person triages every claim; only `backfill_gate.py` moves a route's status | `dev-loop-backfill-tests.json` → `gate/<route>/round-<n>.json`; `dev-loop-backfill-tests.ledger.json` → `ledger.json` | writes `lessons` (known bugs a person marked) and metrics through its write back |
+| `qa-suite-run` | atomic | Run a browser spec suite once from the repo's own command; flatten every test with a stable id; one flakiness point per executed attempt | `qa-suite-run.json` → `suite-run.json` | reads/writes `flakiness` |
+| `qa-suite-triage` | atomic | Classify every red of a suite run (environment > flaky > test_bug > app_bug > blocked), screenshot first, brain recall first | `qa-suite-triage.json` → `triage.json` | reads `fix_lessons`, `app_map`, `lessons`, `flakiness` |
+| `qa-suite-heal` | atomic | Fix one test_bug as a guarded diff in a heal worktree, prove it by a re-run, commit on the heal branch; never merge or push | `qa-suite-heal.json` → `heal/<slug>-a<n>.json` | — (the recipe writes back) |
+| `qa-loop-e2e-suite` | recipe | Run the suite, re-run possible flakes, triage, heal test bugs on a branch, draft app-bug tickets, write what was proven to the brain | `suite-run.json` · `triage.json` · `heal/*.json` · `writeback.json` · `FINAL-REPORT.md` | writes `fix_lessons`, `app_map`, `lessons` (proposed), quarantine, metrics |
 | `qa-loop-release-ac` | recipe | Every acceptance scenario in a release, from its version number, to a per-ticket matrix | `qa-loop-release-ac.json` → `ac-matrix.json` | — |
 | `qa-run-chatbot` | integration | Run a conversational test set and grade every case; the chat sibling of `qa-run-case` | `qa-run-chatbot.json` → `chatbot-run.json` | — |
 | `qa-ui-parity-sweep` | integration | Baseline vs candidate environment, graded differences, coverage per route; read-only, time-boxed | `parity-report.md` | writes metrics + source-map rows |
@@ -213,6 +217,28 @@ never a silent skip and never an unclassified retry.
 - Purpose: run a conversational test set against the chat surface in `integrations.chatbot` and grade every case; builds the set from `SET_FILE` or from tracker tickets read-only.
 - Outputs: `chatbot-run.json` — run `status ∈ {PASS, FAIL, PARTIAL, BLOCKED}` (no MANUAL), per-case `failure_class ∈ {failure-mode-hit, wrong-data, no-persistence, no-response, tooling, env}`.
 - Brain: — · Stops: a tooling failure that prevents all grading writes no artifact; never writes to the tracker.
+
+### The spec-suite lane
+
+The case-running lane runs generated cases; this lane runs a repo's own spec suite (Playwright),
+which `qa-diagnose` declares out of scope. It heals only the test side, on a branch, and learns
+through the brain run over run.
+
+**`qa-suite-run`**
+- Purpose: one honest run of the suite: `stack.e2e.command` in `app.repo_dir` (or a heal worktree), JSON reporter and attachments into the evidence dir by command-line flags, so the repo needs no change. Also re-runs named tests (`--only`, `--repeat`).
+- Inputs: stack.config `stack.e2e`; conventions `e2e` (`scenario_id_regex`, `area_map`, `rerun_unsafe_tags`).
+- Outputs: `suite-run.json` (contract v1.0.0): `status ∈ {green, red, blocked-environment, blocked-empty}`, results from the runner's report, per test `id` (`<file> > <describe> > <title>`), scenario ids, area, tags, `rerun_safe`, quarantine and flake rate, error + signature, attachments. QA-SUITE-RUN-Z1: green needs ≥ 1 executed test and nothing failing outside quarantine.
+- Brain: reads `flakiness` per test; writes one `flakiness` point per executed attempt (R7 has a real denominator). · Stops: refuses to re-run a re-run-unsafe test (exit 2); never edits the repo or adds retries.
+
+**`qa-suite-triage`**
+- Purpose: one class per red test, from evidence: environment > flaky > test_bug > app_bug > blocked. A deterministic brief (`triage_prep.py`) gathers the error, screenshot, page snapshot, source excerpt, re-run history, flake rate, a pre-class and brain recall first; the model reads the screenshot first and classifies.
+- Outputs: `triage.json` (contract v1.0.0): `next_action ∈ {report, heal, escalate-environment}`, per failure class, cause, confidence, evidence, `brain_hits`, `fix_hypothesis`, `healable`, `ticket_draft`; `env_facts`. QA-SUITE-TRIAGE-H1: healable needs test_bug, confidence ≥ medium, a hypothesis and the screenshot read; an app_bug needs a draft. `check_triage.py` proves coverage (T1), flake evidence (T2), pre-class respect (T3) and `next_action` (T4).
+- Brain: reads `fix_lessons` (by failure signature, min similarity 0.6, conventions `e2e.recall_min_similarity`), `app_map` (area), `lessons` (+ `e2e.recall_projects`). · Stops: never edits, re-runs or files; low confidence goes to a person.
+
+**`qa-suite-heal`**
+- Purpose: the smallest diff that makes a test right about a correct app, checked by `heal_guard.py` (paths, assertion matchers, test count and titles, skip/fixme/only, soft asserts, force, whole-page locators, swallowed errors), applied in `<sandboxes>/heal-<run_key>` on `heal/<run_key>`, re-run there, committed only when green.
+- Outputs: `heal/<slug>-a<n>.json` (contract v1.0.0): `status ∈ {healed, proposed, rejected, failed}`, guard result, verify result, commit, symptom, root cause, fix shape, app_map writes. QA-SUITE-HEAL-V1: healed needs guard ok + a green re-run + a commit; a second attempt is a different diff.
+- Brain: — (the recipe writes back). · Stops: never the repo's own checkout, never merges, pushes or opens a PR, never tool wording in a commit, never a test the triager did not mark healable; a re-run-unsafe test gets a saved patch (`proposed`).
 
 ### Learning producers
 
@@ -359,6 +385,8 @@ meta-monitor before R9 (exit 8 when it cannot run). Still prose: infra-ship's `c
 after the commit and before the push (the push is the agent's action, after the preflight), the depth
 and brief checks on incoming PRs (they need the worktree), and the loop-start meta-monitor run.
 
+
+**`qa-loop-e2e-suite`** — preflight (brain, kill switch, suite lists, app answers) → run → re-run possible flakes → triage → heal ≤ `heal_max_tests` tests × `heal_max_attempts` → writeback → report. `e2e_router.py next` decides every step and cap from the run directory; `writeback.py` (dry run unless `--apply`) writes fix lessons and app_map rows for healed tests, confirms cited app_map rows, proposes environment facts as lessons, quarantines at R7, records `e2e_*` metrics (`e2e_recall_hits` is the learning signal), and files app-bug drafts through `issue_tracker`. Every write carries the run key, so `kb undo --ticket <key>` reverses a run.
 
 **`qa-loop-release-ac`** — given a release version: find its PRs through `vcs_host` and the tickets they deliver, reconcile against the tracker's fix version, confirm the build is deployed through `ci_cd` / `deploy`, extract every Gherkin scenario and explicit AC bullet, write one `qa-run-case` case file per browser scenario, execute those (`qa-run-case`, one fresh-context spawn each) and the chat scenarios (`qa-run-chatbot`), and emit `ac-matrix.json`. Every scenario ends in exactly one of pass · fail · blocked · manual · not-deployed · too-thin · dev-gate; `summary.verdict` is `all-ac-pass` only when every scenario was judged and passed. Writes nothing to any external system directly — the owning skill's refusal is the answer.
 

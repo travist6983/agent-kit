@@ -1,0 +1,42 @@
+{
+  "run_key": "H2",
+  "test_id": "shop/browse.spec.ts > S-1 browse > S-2: selector drift on the buy button",
+  "attempt": 1,
+  "branch": "heal/H2",
+  "worktree": "/work/shop-e2e-sandboxes/heal-H2",
+  "diff_file": "/work/runs/H2/heal/s-2-selector-drift-on-the-buy-button-a1.patch",
+  "diff_sha256": "af70039fd936369c40a98629ade151f3a71ac66fb684b67c053ec4ab803cf6c1",
+  "files": [
+    "tests/shop/browse.spec.ts"
+  ],
+  "guard": {
+    "ok": true,
+    "violations": [],
+    "warnings": []
+  },
+  "symptom": "TimeoutError: locator.click: Timeout <n>ms exceeded. | - waiting for locator('#buy-now')",
+  "root_cause": "the button's id changed; its role and name did not",
+  "fix_shape": "id selector replaced by role + accessible name",
+  "area": "browse",
+  "app_map_writes": [
+    {
+      "kind": "selector",
+      "key": "add_to_cart_button",
+      "value": {
+        "selector": "getByRole(button, {name: Add to cart})"
+      }
+    }
+  ],
+  "commit": "3483230270ec8de8f5ca12d048258413bcba74ff",
+  "status": "healed",
+  "verify": {
+    "ran": true,
+    "result": "passed",
+    "run_file": "/work/runs/H2/heal/verify/s-2-selector-drift-on-the-buy-button-a1.json"
+  },
+  "timing": {
+    "started_at": "2026-12-09T20:29:53Z",
+    "ended_at": "2026-12-09T20:29:53Z",
+    "duration_s": 0.0
+  }
+}

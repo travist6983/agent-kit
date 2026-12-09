@@ -1,0 +1,25 @@
+{
+ "e2e": {
+  "scenario_id_regex": "\\b(S-\\d+)\\b",
+  "area_map": [
+   {
+    "pattern": "^S-9$",
+    "area": "checkout"
+   },
+   {
+    "pattern": "^S-",
+    "area": "browse"
+   }
+  ],
+  "rerun_unsafe_tags": [
+   "@order",
+   "@signin"
+  ],
+  "heal": {
+   "protected_lines": [
+    "shareasale\\.com",
+    "installNetworkGuard"
+   ]
+  }
+ }
+}

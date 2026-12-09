@@ -1,0 +1,33 @@
+{
+  "next_action": "heal",
+  "run_key": "H2",
+  "failures": [
+    {
+      "test_id": "shop/browse.spec.ts > S-1 browse > S-2: selector drift on the buy button",
+      "class": "test_bug",
+      "cause": "selector-drift",
+      "confidence": "high",
+      "screenshot_read": true,
+      "evidence": "Screenshot shows the product page with an 'Add to cart' button; #buy-now does not exist in the snapshot.",
+      "fix_hypothesis": "Target the button by role and accessible name 'Add to cart'.",
+      "healable": true,
+      "brain_hits": {
+        "fix_lessons": [],
+        "app_map": [],
+        "lessons": []
+      }
+    },
+    {
+      "test_id": "shop/browse.spec.ts > S-1 browse > S-3: total is wrong",
+      "class": "app_bug",
+      "confidence": "medium",
+      "screenshot_read": true,
+      "evidence": "The page shows $10.00; the test expects $12.00 and nothing in the page explains the difference.",
+      "healable": false,
+      "not_healable_reason": "expected value; a person decides"
+    }
+  ],
+  "env_facts": [
+    "The shop sandbox renders prices without tax."
+  ]
+}

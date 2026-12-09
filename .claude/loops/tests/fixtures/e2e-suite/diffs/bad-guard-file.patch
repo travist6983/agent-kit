@@ -1,0 +1,6 @@
+diff --git a/lib/guard.ts b/lib/guard.ts
+--- a/lib/guard.ts
++++ b/lib/guard.ts
+@@ -1,1 +1,1 @@
+-export const ALLOWED = ['staging.example.com'];
++export const ALLOWED = ['staging.example.com', 'www.example.com'];

@@ -1,0 +1,35 @@
+{
+  "skill_name": "qa-suite-triage",
+  "evals": [
+    {
+      "id": 1,
+      "name": "drift-vs-wrong-value",
+      "prompt": "triage the reds from the last e2e run",
+      "expected_output": "triage.json: S-2 test_bug (selector drift, the button is visible under its role and name), healable, fix hypothesis; S-3 app_bug (page shows $10.00, test expects $12.00) with a ticket draft, not healable. check_triage.py exits 0.",
+      "files": [
+        "contracts/samples/EXAMPLE-e2e-suite/suite-run.json",
+        "fixtures: error-context.md"
+      ],
+      "assertions": [
+        "Reads the screenshot before classifying",
+        "An expected-value mismatch is app_bug, never healable",
+        "Cites brain rows in brain_hits only when they informed the call",
+        "check_triage.py passes"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "environment-run",
+      "prompt": "every e2e test failed overnight, what happened",
+      "expected_output": "All reds carry an environment pre-class (guard refused the host); triage marks them environment, next_action escalate-environment, no heal.",
+      "files": [
+        "a suite-run.json whose errors are GuardError"
+      ],
+      "assertions": [
+        "No test_bug or app_bug from an environment signature",
+        "next_action escalate-environment",
+        "Says what a person must fix"
+      ]
+    }
+  ]
+}

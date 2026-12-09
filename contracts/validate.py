@@ -138,6 +138,12 @@ def validate(schema, doc):
     _check_object(schema, doc, "", errors)
     if str(schema.get("$id", "")).endswith("/qa-regression.json"):
         _check_regression_c1(doc, errors)
+    if str(schema.get("$id", "")).endswith("/qa-suite-run.json"):
+        _check_suite_run_z1(doc, errors)
+    if str(schema.get("$id", "")).endswith("/qa-suite-triage.json"):
+        _check_suite_triage_h1(doc, errors)
+    if str(schema.get("$id", "")).endswith("/qa-suite-heal.json"):
+        _check_suite_heal_v1(doc, errors)
     if str(schema.get("$id", "")).endswith("/dev-harden.json"):
         _check_harden_ladder(doc, errors)
         _check_harden_miss(doc, errors)
@@ -630,6 +636,83 @@ def _check_regression_c1(doc, errors):
         errors.append("QA-REGRESSION-C1: green/ship-ok with results.total < 1 — a zero-test run is blocked-slice-empty")
     if not doc.get("area_slice_run"):
         errors.append("QA-REGRESSION-C1: green/ship-ok with an empty area_slice_run — no area test ran")
+
+
+def _check_suite_run_z1(doc, errors):
+    """QA-SUITE-RUN-Z1: a suite run's status must agree with its own counts. green needs at least
+    one executed test and no failure outside quarantine; blocked-empty means zero executed; a run
+    without a report can only be blocked-environment."""
+    st = doc.get("status")
+    res = doc.get("results") or {}
+    total = res.get("total") if isinstance(res.get("total"), int) else None
+    tests = doc.get("tests") or []
+    quarantined = set(doc.get("quarantined_failing") or [])
+    gating = [t.get("id") for t in tests if isinstance(t, dict) and t.get("status") in ("failed", "flaky")
+              and t.get("id") not in quarantined]
+    if st == "green":
+        if total is not None and total < 1:
+            errors.append("QA-SUITE-RUN-Z1: green with results.total < 1; a zero-test run is blocked-empty")
+        if gating:
+            errors.append("QA-SUITE-RUN-Z1: green with %d failing test(s) not quarantined" % len(gating))
+    if st == "blocked-empty" and total not in (None, 0):
+        errors.append("QA-SUITE-RUN-Z1: blocked-empty but results.total is %s" % total)
+    if doc.get("report_found") is False and st != "blocked-environment":
+        errors.append("QA-SUITE-RUN-Z1: no report file, so the only honest status is blocked-environment")
+    if st == "red" and not gating:
+        errors.append("QA-SUITE-RUN-Z1: red with no failing test outside quarantine")
+
+
+def _check_suite_triage_h1(doc, errors):
+    """QA-SUITE-TRIAGE-H1: only a test bug the triager is fairly sure of, with a fix in mind and the
+    failure screenshot actually looked at, may be handed to the healer."""
+    healable_any = False
+    for i, f in enumerate(doc.get("failures") or []):
+        if not isinstance(f, dict) or not f.get("healable"):
+            continue
+        healable_any = True
+        where = "failures[%d]" % i
+        if f.get("class") != "test_bug":
+            errors.append("QA-SUITE-TRIAGE-H1: %s healable but class is %s" % (where, f.get("class")))
+        if f.get("confidence") == "low":
+            errors.append("QA-SUITE-TRIAGE-H1: %s healable at low confidence" % where)
+        if not str(f.get("fix_hypothesis") or "").strip():
+            errors.append("QA-SUITE-TRIAGE-H1: %s healable with no fix_hypothesis" % where)
+        if f.get("screenshot_read") is not True:
+            errors.append("QA-SUITE-TRIAGE-H1: %s healable but the screenshot was not read" % where)
+    for i, f in enumerate(doc.get("failures") or []):
+        if isinstance(f, dict) and f.get("class") == "app_bug" and not f.get("ticket_draft"):
+            errors.append("QA-SUITE-TRIAGE-H1: failures[%d] is an app_bug with no ticket_draft" % i)
+    if doc.get("next_action") == "heal" and not healable_any:
+        errors.append("QA-SUITE-TRIAGE-H1: next_action heal with no healable failure")
+
+
+def _check_suite_heal_v1(doc, errors):
+    """QA-SUITE-HEAL-V1: a heal is only 'healed' when the guard passed, the test re-ran green in the
+    worktree and the change is committed; an unverifiable heal is 'proposed'; a second attempt must
+    be a different diff."""
+    st = doc.get("status")
+    guard = doc.get("guard") or {}
+    verify = doc.get("verify") or {}
+    if st == "healed":
+        if guard.get("ok") is not True:
+            errors.append("QA-SUITE-HEAL-V1: healed but guard.ok is not true")
+        if verify.get("result") != "passed":
+            errors.append("QA-SUITE-HEAL-V1: healed but verify.result is %s" % verify.get("result"))
+        if not str(doc.get("commit") or "").strip():
+            errors.append("QA-SUITE-HEAL-V1: healed with no commit")
+    if st == "proposed":
+        if guard.get("ok") is not True:
+            errors.append("QA-SUITE-HEAL-V1: proposed but guard.ok is not true (that is rejected)")
+        if verify.get("ran") is not False:
+            errors.append("QA-SUITE-HEAL-V1: proposed but the test was re-run (that is healed or failed)")
+    if st == "rejected" and guard.get("ok") is not False:
+        errors.append("QA-SUITE-HEAL-V1: rejected but guard.ok is not false")
+    if (doc.get("attempt") or 1) > 1:
+        prev = doc.get("previous_diff_sha256")
+        if not prev:
+            errors.append("QA-SUITE-HEAL-V1: attempt > 1 with no previous_diff_sha256")
+        elif prev == doc.get("diff_sha256"):
+            errors.append("QA-SUITE-HEAL-V1: attempt > 1 repeats the previous diff")
 
 
 # ── receipts mode: is the artifact's brain-write claim TRUE? ────────────────
