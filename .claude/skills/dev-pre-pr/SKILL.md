@@ -1,19 +1,12 @@
 ---
 name: dev-pre-pr
 description: >-
-  The last gate before a branch becomes a pull request: turn the loop's scattered evidence into ONE
-  machine-readable readiness verdict (ready | warnings | blocked) in pre-pr.json plus a developer-facing
-  pre-pr-report.md. Trigger for "pre-pr", "run the pre-PR check", "is this branch ready for a PR", "am I
-  clear to open the PR", "readiness check", or as the gate every dev-loop recipe runs between
-  dev-code-review and infra-ship. FAILS CLOSED on fix verification: verify.json must be present, fresh
-  and `pass` or the verdict is blocked — missing, stale, malformed or failed all block at every tier,
-  and a green build never substitutes for it. Runs the DETERMINISTIC conventions scan
-  (scripts/standards_check.sh — added lines only, the target repo's ruleset from
-  .claude/loops/conventions.json, zero tokens), confirms heuristic findings by reading the file, and
-  reconciles regression.json + review.json instead of re-running them — but re-runs the build itself
-  when that evidence is missing or stale, because a readiness verdict built on a stale build is a lie.
-  Complements, never replaces: qa-regression owns build/lint/test, dev-code-review owns the diff
-  judgment. Has no Edit tool — it reports and blocks, it never fixes or ships.
+  The readiness gate before a branch becomes a pull request: reconcile the loop's evidence into one
+  verdict (ready | warnings | blocked) in pre-pr.json plus pre-pr-report.md. Trigger for "pre-pr", "is this
+  branch ready for a PR", "readiness check", or as the step every dev-loop recipe runs between
+  dev-code-review and infra-ship. Fails closed when verify.json is missing, stale, malformed or not
+  `pass`. Reports and blocks only: it never fixes or ships, and does not replace qa-regression or
+  dev-code-review.
 allowed-tools: Read, Write, Glob, Grep, Bash, ToolSearch
 ---
 

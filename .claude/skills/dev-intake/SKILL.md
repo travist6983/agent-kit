@@ -204,8 +204,8 @@ python3 "<agents-repo>/.claude/skills/dev-intake/scripts/assign_tier.py" \
 ```
 
 The rules are stated in `docs/graph-engineering.md` and replayed in
-`.claude/loops/tests/test_assign_tier.sh`. The gathering step is not new cost: the same `kb`
-searches used to run again inside `qa-repro` and `dev-fix`, and they read the context pack instead.
+`.claude/loops/tests/test_assign_tier.sh`. The gathering step adds no cost: `qa-repro` and
+`dev-fix` read the context pack instead of repeating these `kb` searches.
 `target_wall_clock_minutes` is a **starting band** inherited from the framework's own runs, not a
 measurement of your stack — treat it as a baseline to re-measure, and tune it in
 `assign_tier.py` once you have runs of your own.
