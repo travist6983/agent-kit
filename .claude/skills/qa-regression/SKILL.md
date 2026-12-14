@@ -141,6 +141,28 @@ A runner that produced no report, or a report with zero executed tests, is `bloc
 summary line at all — only the parsed report — so a runner whose summary line repeats a stale count
 across differently-filtered runs cannot mislead it.
 
+### 2b. Prove the changed tests catch something (fail-without-fix)
+A test that passes with and without the fix caught nothing, so "added a test for the bug" is a claim
+until the test has been run on the code before the fix and seen to fail. After step 2's reports are
+parsed (this run overwrites them), and only when the change touched a test file:
+```bash
+python3 <framework-repo>/.claude/skills/qa-regression/scripts/fail_without_fix.py --cwd <app> \
+  [--base <branch>] [--link <dep dir>]... > "$EVID_ROOT/$KEY/fail-without-fix.json"
+# exit 0 proven · 1 weak / unproven / no-changed-tests · 2 usage or git error · 3 blocked (see detail)
+```
+It reruns only the new or changed runnable test files, on the branch and then in a throwaway detached
+worktree at the merge base with the branch's test files copied in, through the same `unit_test`
+command and report glob as step 2. No model call. `--link` symlinks a dependency dir (`node_modules`,
+`.venv`) the base worktree lacks; a link that reaches back into the branch's code is refused (blocked).
+Put its JSON in `regression.json` as `fail_without_fix` (contract v2.2.0; `validate.py` rule
+QA-REGRESSION-F1 keeps the verdict honest). It is **evidence, not a gate**: it does not change
+`status` or `next_action`, and `infra-ship`'s Testing section prints it (and a caveat unless proven).
+Read the verdict plainly: **proven** = a test fails without the fix; **weak** = the only base failures
+are "code absent" (a new feature's tests cannot run without it, which shows it exists, not that it is
+right); **unproven** = a new test passes without the fix, or nothing failed on base; **blocked** = it
+could not be judged (tests that need services, a missing dependency, a timeout). Gating `dev-pre-pr`
+on it is a later, separate change.
+
 ### 3. Classify every failure — `references/failure-classification.md`
 In order: **environment** (the runner or its dependencies broke mid-run — every test red with the
 same infrastructure error → `status: blocked-environment`, nothing else is evaluable; broken tooling

@@ -138,6 +138,7 @@ def validate(schema, doc):
     _check_object(schema, doc, "", errors)
     if str(schema.get("$id", "")).endswith("/qa-regression.json"):
         _check_regression_c1(doc, errors)
+        _check_regression_f1(doc, errors)
     if str(schema.get("$id", "")).endswith("/qa-suite-run.json"):
         _check_suite_run_z1(doc, errors)
     if str(schema.get("$id", "")).endswith("/qa-suite-triage.json"):
@@ -636,6 +637,48 @@ def _check_regression_c1(doc, errors):
         errors.append("QA-REGRESSION-C1: green/ship-ok with results.total < 1 — a zero-test run is blocked-slice-empty")
     if not doc.get("area_slice_run"):
         errors.append("QA-REGRESSION-C1: green/ship-ok with an empty area_slice_run — no area test ran")
+
+
+def _check_regression_f1(doc, errors):
+    """QA-REGRESSION-F1: the fail-without-fix verdict must agree with its own counts. proven means a
+    test passed on the branch and failed on base, and no NEW test passed on base (a new test that
+    passes without the fix does not test the fix). Counts must match the tests listed, so a verdict
+    cannot be written by hand over evidence that says otherwise."""
+    fwf = doc.get("fail_without_fix")
+    if not isinstance(fwf, dict):
+        return
+    verdict = fwf.get("verdict")
+    counts = fwf.get("counts") if isinstance(fwf.get("counts"), dict) else {}
+
+    def n(key):
+        v = counts.get(key)
+        return v if isinstance(v, int) and not isinstance(v, bool) else 0
+
+    if verdict == "proven":
+        if n("fails_on_base") < 1:
+            errors.append("QA-REGRESSION-F1: fail_without_fix proven with no test that fails on base")
+        if n("new_passes_on_base") > 0:
+            errors.append("QA-REGRESSION-F1: fail_without_fix proven while %d new test(s) pass on base"
+                          % n("new_passes_on_base"))
+        if n("not_green_on_branch") > 0:
+            errors.append("QA-REGRESSION-F1: fail_without_fix proven while a changed test is red on the branch")
+    if verdict == "weak" and (n("new_passes_on_base") > 0 or n("errors_on_base") < 1):
+        errors.append("QA-REGRESSION-F1: fail_without_fix weak needs errors on base and no new test passing on base")
+    tests = fwf.get("tests")
+    if isinstance(tests, list) and tests:
+        by = {}
+        for t in tests:
+            if isinstance(t, dict):
+                by[t.get("bucket")] = by.get(t.get("bucket"), 0) + 1
+        want = {"fails_on_base": by.get("fails-on-base", 0), "errors_on_base": by.get("errors-on-base", 0),
+                "passes_on_base": by.get("passes-on-base", 0), "skipped_on_base": by.get("skipped-on-base", 0),
+                "not_green_on_branch": by.get("not-green-on-branch", 0),
+                "new_passes_on_base": sum(1 for t in tests if isinstance(t, dict)
+                                          and t.get("bucket") == "passes-on-base" and t.get("new") is True)}
+        for key, val in want.items():
+            if n(key) != val:
+                errors.append("QA-REGRESSION-F1: fail_without_fix counts.%s is %d but the tests list %d"
+                              % (key, n(key), val))
 
 
 def _check_suite_run_z1(doc, errors):

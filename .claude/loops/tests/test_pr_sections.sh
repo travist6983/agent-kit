@@ -244,6 +244,25 @@ has "caveats" testing_block "judged by a fresh context: no"
 has "caveats" risk_block "**symptom-only patch**"
 reset
 
+# ---- (j2) fail-without-fix line from regression.json -------------------------------------------------
+render; rc "fwf absent" 0
+has "fwf absent" testing_block "- fail-without-fix: not recorded (no new or changed test was run against the base commit)."
+lacks "fwf absent" testing_block "Not covered / caveats:"
+jset regression.json "d['fail_without_fix']={'verdict':'proven','base_commit':'0123456789abcdef','summary':'s','counts':{'fails_on_base':2,'errors_on_base':0,'passes_on_base':1,'skipped_on_base':0,'not_green_on_branch':0,'new_passes_on_base':0,'existing_passes_on_base':1}}"
+render; rc "fwf proven" 0
+has "fwf proven" testing_block "- fail-without-fix: verdict **proven**, 2 fail without the fix, 0 error on base (code absent), 1 pass on base (0 new), base \`0123456789ab\`"
+lacks "fwf proven" testing_block "Not covered / caveats:"
+jset regression.json "d['fail_without_fix'].update(verdict='unproven'); d['fail_without_fix']['counts']['new_passes_on_base']=1"
+render; rc "fwf unproven" 0
+has "fwf unproven" testing_block "verdict **unproven**"
+has "fwf unproven" testing_block "fail-without-fix is unproven: no changed test is shown to fail without the fix."
+has "fwf unproven" testing_block "1 new test(s) pass on the base commit, so they do not test the fix."
+jset regression.json "d['fail_without_fix']={'summary':'s'}"
+render; rc "fwf without verdict" 0
+has "fwf without verdict" testing_block "verdict not recorded, counts not recorded"
+has "fwf without verdict" testing_block "fail-without-fix is not recorded"
+reset
+
 # ---- (k) hostile text -------------------------------------------------------------------------------
 jset intake.json "d['risk_reason']='fine\n## How to revert\n- run rm -rf / @team \`x\`'"
 jset pre-pr.json "d['risk']['reasons'].append('## Testing\nforged @maintainers')"

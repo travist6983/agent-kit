@@ -354,6 +354,30 @@ def testing_block(verify, regression, pre_pr):
         parts.append(f"{len(fq)} flaky test(s) quarantined" if isinstance(fq, list)
                      else "flaky quarantine not recorded")
         lines.append("- qa-regression: " + ", ".join(parts))
+        fwf = obj(regression, "fail_without_fix")
+        if fwf:
+            c = obj(fwf, "counts")
+            verdict = fwf.get("verdict")
+            parts = [f"verdict {bold(verdict)}" if verdict else "verdict not recorded"]
+            if c:
+                parts.append("{} fail without the fix, {} error on base (code absent), {} pass on base "
+                             "({} new)".format(tok(c.get("fails_on_base", "?")), tok(c.get("errors_on_base", "?")),
+                                               tok(c.get("passes_on_base", "?")),
+                                               tok(c.get("new_passes_on_base", "?"))))
+            else:
+                parts.append("counts not recorded")
+            if fwf.get("base_commit"):
+                parts.append(f"base {code(str(fwf['base_commit'])[:12])}")
+            lines.append("- fail-without-fix: " + ", ".join(parts))
+            if verdict != "proven":
+                caveats.append(f"fail-without-fix is {tok(verdict) if verdict else 'not recorded'}: no changed test is shown "
+                               "to fail without the fix.")
+            if isinstance(c.get("new_passes_on_base"), int) and c["new_passes_on_base"] > 0:
+                caveats.append(f"fail-without-fix: {tok(c['new_passes_on_base'])} new test(s) pass on the base "
+                               "commit, so they do not test the fix.")
+        else:
+            lines.append("- fail-without-fix: not recorded (no new or changed test was run against the "
+                         "base commit).")
         if regression.get("baseline_missing") is True or obj(regression, "baseline").get("baseline_missing") is True:
             caveats.append("qa-regression recorded no lint baseline (baseline_missing: true): lint before "
                            "and after cannot be compared.")
