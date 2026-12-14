@@ -122,14 +122,24 @@ clean_tree "proven"
 # the old, untouched test file is not part of the check
 [ -z "$(bucket test_sub)" ] && ok || bad "an unchanged test file was run"
 
-# ---------- (b) a new test that passes without the fix proves nothing ---------------------------
+# ---------- (b) a new guard test that passes without the fix is counted, not a lower verdict --------
+# (a real fix's suite holds guards for cases the old code got right: VEU-316 had 5 catches, 3 guards)
 printf 'from calc import add, sub\n\ndef test_add():\n    assert add(2, 2) == 4\n\ndef test_sub_again():\n    assert sub(5, 2) == 3\n' > "$R/tests/test_add.py"
-commit "add a test that the bug never touched"
-run; want "new test passes on base" unproven 1
+commit "add a guard test the bug never touched"
+run; want "catch + guard" proven 0
 [ "$(bucket test_sub_again)" = "passes-on-base True" ] && ok || bad "test_sub_again bucket: $(bucket test_sub_again)"
-eq "unproven" counts.new_passes_on_base 1
-eq "unproven" counts.fails_on_base 1
-clean_tree "unproven"
+eq "catch + guard" counts.new_passes_on_base 1
+eq "catch + guard" counts.fails_on_base 1
+clean_tree "catch + guard"
+# only guards, no catch: nothing shows the fix
+newrepo; fixadd
+printf 'from calc import sub\n\ndef test_sub_again():\n    assert sub(5, 2) == 3\n' > "$R/tests/test_guard.py"
+commit "guard only"
+run; want "guard only" unproven 1
+eq "guard only" counts.new_passes_on_base 1
+eq "guard only" counts.fails_on_base 0
+printf '%s' "$OUT" > "$TMP/unproven.json"
+clean_tree "guard only"
 
 # ---------- (c) new code: the test cannot even import on base -> weak, not proof -----------------
 newrepo
@@ -254,6 +264,39 @@ OUT=$(MINIRUN_ABS=1 python3 "$FWF" --config "$CFG/stack.config.json" --cwd "$R" 
 want "absolute report paths" proven 0
 printf '%s' "$OUT" | grep -q "$R" && bad "a checkout path leaked into the specs" || ok
 
+# ---------- (j2) working_dir: a project whose tests run from a subfolder ---------------------------
+CFG2="$TMP/cfg2/.claude/loops"; mkdir -p "$CFG2"
+python3 - "$CFG2" "$R" <<'PY'
+import json, sys
+cfg, repo = sys.argv[1], sys.argv[2]
+json.dump({"test_path_regex": "(^|/)tests?/", "shared_core_globs": [],
+           "projects": [{"name": "pkg", "path_globs": ["pkg/**"], "unit_test": "python3 ../minirun.py",
+                         "working_dir": "pkg", "test_report": {"format": "junit", "glob": "pkg/test-results/*.xml"}}]},
+          open(cfg + "/conventions.json", "w"))
+json.dump({"project": {"name": "fixture", "default_branch": "main"}, "app": {"repo_dir": repo},
+           "stack": {"conventions_file": cfg + "/conventions.json", "unit_test_command": None}},
+          open(cfg + "/stack.config.json", "w"))
+PY
+newrepo
+( cd "$R" && git checkout -q main && mkdir -p pkg/tests && git mv calc.py pkg/calc.py && printf 'pkg/test-results/\n' >> .gitignore \
+  && git add -A && git commit -qm "move to pkg" && git checkout -qb fix/PROJ-2 )
+printf 'def add(a, b):\n    return a + b\n\ndef sub(a, b):\n    return a - b\n' > "$R/pkg/calc.py"
+printf 'from calc import add\n\ndef test_add():\n    assert add(2, 2) == 4\n' > "$R/pkg/tests/test_add.py"
+commit "fix in pkg"
+OUT=$(python3 "$FWF" --config "$CFG2/stack.config.json" --cwd "$R" 2>"$TMP/err"); RC=$?
+want "working_dir" proven 0
+[ "$(bucket test_add)" = "fails-on-base True" ] && ok || bad "working_dir test_add bucket: $(bucket test_add)"
+clean_tree "working_dir"
+for wd in ../elsewhere /abs newdir; do
+  python3 - "$CFG2/conventions.json" "$TMP/cfgwd.json" "$wd" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1])); c["projects"][0]["working_dir"] = sys.argv[3]; json.dump(c, open(sys.argv[2], "w"))
+PY
+  OUT=$(LOOPS_CFG__STACK__CONVENTIONS_FILE="$TMP/cfgwd.json" python3 "$FWF" --config "$CFG2/stack.config.json" --cwd "$R" 2>/dev/null); RC=$?
+  want "working_dir $wd" blocked 3
+done
+clean_tree "working_dir refused"
+
 # ---------- (k) usage errors --------------------------------------------------------------------
 OUT=$(LOOPS_CFG__PROJECT__DEFAULT_BRANCH=null python3 "$FWF" --config "$CFG/stack.config.json" --cwd "$R" 2>/dev/null); RC=$?
 [ "$RC" = 2 ] && ok || bad "no base branch: exit $RC (want 2)"
@@ -261,11 +304,6 @@ OUT=$(python3 "$FWF" --config "$CFG/stack.config.json" --cwd "$TMP/cfg" 2>/dev/n
 [ "$RC" = 2 ] && ok || bad "not a git checkout: exit $RC (want 2)"
 
 # ---------- (l) the output is the contract's fail_without_fix field --------------------------------
-newrepo; fixadd
-printf 'from calc import add, sub\n\ndef test_add():\n    assert add(2, 2) == 4\n\ndef test_sub_again():\n    assert sub(5, 2) == 3\n' > "$R/tests/test_add.py"
-commit fix
-run
-printf '%s' "$OUT" > "$TMP/unproven.json"
 for mode in proven unproven; do
   cp "$TMP/$mode.json" "$TMP/fwf.json"
   python3 - "$SAMPLE" "$TMP/fwf.json" "$TMP/reg.json" <<'PY'
@@ -281,7 +319,13 @@ import json, sys
 d = json.load(open(sys.argv[1])); d["fail_without_fix"]["verdict"] = "proven"
 json.dump(d, open(sys.argv[2], "w"))
 PY
-python3 "$VAL" "$CONTRACT" "$TMP/forged.json" 2>&1 | grep -q "QA-REGRESSION-F1" && ok || bad "proven with a new test passing on base validated"
+python3 "$VAL" "$CONTRACT" "$TMP/forged.json" 2>&1 | grep -q "QA-REGRESSION-F1" && ok || bad "proven with nothing failing on base validated"
+python3 - "$TMP/proven.json" "$SAMPLE" "$TMP/forged4.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[2])); f = json.load(open(sys.argv[1])); f["verdict"] = "unproven"
+d["fail_without_fix"] = f; json.dump(d, open(sys.argv[3], "w"))
+PY
+python3 "$VAL" "$CONTRACT" "$TMP/forged4.json" 2>&1 | grep -q "QA-REGRESSION-F1" && ok || bad "unproven over a test that fails on base validated"
 python3 - "$TMP/reg.json" "$TMP/forged2.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1])); d["fail_without_fix"]["counts"]["fails_on_base"] += 3

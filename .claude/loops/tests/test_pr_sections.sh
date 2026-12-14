@@ -256,7 +256,12 @@ jset regression.json "d['fail_without_fix'].update(verdict='unproven'); d['fail_
 render; rc "fwf unproven" 0
 has "fwf unproven" testing_block "verdict **unproven**"
 has "fwf unproven" testing_block "fail-without-fix is unproven: no changed test is shown to fail without the fix."
-has "fwf unproven" testing_block "1 new test(s) pass on the base commit, so they do not test the fix."
+has "fwf unproven" testing_block "1 new test(s) already pass on the base commit; they guard old behavior and do not show this fix."
+jset regression.json "d['fail_without_fix'].update(verdict='proven'); d['fail_without_fix']['counts']['not_green_on_branch']=2"
+render; rc "fwf proven with guards" 0
+lacks "fwf proven with guards" testing_block "fail-without-fix is proven"
+has "fwf proven with guards" testing_block "already pass on the base commit"
+has "fwf proven with guards" testing_block "2 changed test(s) are not green on the branch."
 jset regression.json "d['fail_without_fix']={'summary':'s'}"
 render; rc "fwf without verdict" 0
 has "fwf without verdict" testing_block "verdict not recorded, counts not recorded"

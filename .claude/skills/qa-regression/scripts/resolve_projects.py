@@ -15,7 +15,7 @@ as deletions.
 Reads the conventions ruleset named by `stack.conventions_file` in `.claude/loops/stack.config.json`
 (through lib/adapters/config.py, so every key has a `LOOPS_CFG__*` env override):
 
-  conventions.projects[]            {name, path_globs, build, lint, unit_test, test_report}
+  conventions.projects[]            {name, path_globs, build, lint, unit_test, working_dir, test_report}
   conventions.test_path_regex       which changed paths are tests
   conventions.shared_core_globs     the paths whose change is the classic unrelated-break tell
   stack.build_command / stack.lint_command / stack.unit_test_command / stack.test_report
@@ -27,7 +27,7 @@ Prints ONE JSON object:
     "base": "<project.default_branch>",
     "changed_files": [...],
     "projects": [ { "name", "matched": bool, "changed_files": [...], "changed_tests": [...],
-                    "build", "lint", "unit_test", "test_report": {"format", "glob"} } ],
+                    "build", "lint", "unit_test", "working_dir", "test_report": {"format", "glob"} } ],
     "other": { ... same shape, "name": "other" } | null,
     "shared_core_hits": [...],
     "area_hints": [...]            # directory stems of the changed non-test files, deepest first
@@ -121,6 +121,7 @@ def _project_entry(name: str, src: Dict[str, Any], stack, test_rx: Optional[re.P
         "build": src.get("build"),
         "lint": src.get("lint"),
         "unit_test": src.get("unit_test"),
+        "working_dir": src.get("working_dir"),
         "test_report": {"format": report.get("format", "junit"), "glob": report.get("glob")},
     }
 

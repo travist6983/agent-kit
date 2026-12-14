@@ -373,8 +373,11 @@ def testing_block(verify, regression, pre_pr):
                 caveats.append(f"fail-without-fix is {tok(verdict) if verdict else 'not recorded'}: no changed test is shown "
                                "to fail without the fix.")
             if isinstance(c.get("new_passes_on_base"), int) and c["new_passes_on_base"] > 0:
-                caveats.append(f"fail-without-fix: {tok(c['new_passes_on_base'])} new test(s) pass on the base "
-                               "commit, so they do not test the fix.")
+                caveats.append(f"fail-without-fix: {tok(c['new_passes_on_base'])} new test(s) already pass on the "
+                               "base commit; they guard old behavior and do not show this fix.")
+            if isinstance(c.get("not_green_on_branch"), int) and c["not_green_on_branch"] > 0:
+                caveats.append(f"fail-without-fix: {tok(c['not_green_on_branch'])} changed test(s) are not green "
+                               "on the branch.")
         else:
             lines.append("- fail-without-fix: not recorded (no new or changed test was run against the "
                          "base commit).")

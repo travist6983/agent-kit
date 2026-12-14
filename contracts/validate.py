@@ -640,10 +640,10 @@ def _check_regression_c1(doc, errors):
 
 
 def _check_regression_f1(doc, errors):
-    """QA-REGRESSION-F1: the fail-without-fix verdict must agree with its own counts. proven means a
-    test passed on the branch and failed on base, and no NEW test passed on base (a new test that
-    passes without the fix does not test the fix). Counts must match the tests listed, so a verdict
-    cannot be written by hand over evidence that says otherwise."""
+    """QA-REGRESSION-F1: the fail-without-fix verdict must agree with its own counts. proven means at
+    least one test passed on the branch and failed on base, and any failure on base means proven (new
+    tests that already pass on base are guards, listed as a caveat, never a lower verdict). Counts must
+    match the tests listed, so a verdict cannot be written by hand over evidence that says otherwise."""
     fwf = doc.get("fail_without_fix")
     if not isinstance(fwf, dict):
         return
@@ -654,16 +654,13 @@ def _check_regression_f1(doc, errors):
         v = counts.get(key)
         return v if isinstance(v, int) and not isinstance(v, bool) else 0
 
-    if verdict == "proven":
-        if n("fails_on_base") < 1:
-            errors.append("QA-REGRESSION-F1: fail_without_fix proven with no test that fails on base")
-        if n("new_passes_on_base") > 0:
-            errors.append("QA-REGRESSION-F1: fail_without_fix proven while %d new test(s) pass on base"
-                          % n("new_passes_on_base"))
-        if n("not_green_on_branch") > 0:
-            errors.append("QA-REGRESSION-F1: fail_without_fix proven while a changed test is red on the branch")
-    if verdict == "weak" and (n("new_passes_on_base") > 0 or n("errors_on_base") < 1):
-        errors.append("QA-REGRESSION-F1: fail_without_fix weak needs errors on base and no new test passing on base")
+    if verdict == "proven" and n("fails_on_base") < 1:
+        errors.append("QA-REGRESSION-F1: fail_without_fix proven with no test that fails on base")
+    if verdict in ("weak", "unproven") and n("fails_on_base") > 0:
+        errors.append("QA-REGRESSION-F1: fail_without_fix %s while %d test(s) fail on base, which is proven"
+                      % (verdict, n("fails_on_base")))
+    if verdict == "weak" and n("errors_on_base") < 1:
+        errors.append("QA-REGRESSION-F1: fail_without_fix weak needs at least one error on base")
     tests = fwf.get("tests")
     if isinstance(tests, list) and tests:
         by = {}

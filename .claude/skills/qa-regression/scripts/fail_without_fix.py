@@ -16,7 +16,8 @@ script runs that check with no model call:
      Runnable test files are the ones whose NAME looks like a test (test_x.py, x_test.go,
      x.test.ts, x.spec.js, x_spec.rb, XTest.java); support files under a test path (conftest.py,
      fixtures, helpers) are copied but not passed to the runner. --tests replaces the selection.
-  2. Branch run: the project's `unit_test` command with the runnable files appended, in --cwd.
+  2. Branch run: the project's `unit_test` command with the runnable files appended, in --cwd, or
+     in --cwd/<working_dir> with the files relative to it when the project sets `working_dir`.
   3. Base run: a throwaway DETACHED `git worktree` at the merge-base (outside the checkout, always
      removed), the branch's changed test-path files copied in, the same command, the same files.
      --link PATH symlinks a dependency directory (node_modules, .venv) from --cwd into it; a link
@@ -27,21 +28,25 @@ script runs that check with no model call:
        errors-on-base     it did not run on base, or failed because the code
                           is absent (import / missing name) or on an
                           environment error (connection refused, timeout)   → not proof
-       passes-on-base     it passed without the fix                         → proves nothing
+       passes-on-base     it passed without the fix                         → not proof (a guard
+                                                                               test at best)
        skipped-on-base    it was skipped on base                             → not proof
      A test that did not pass on the branch is `not-green-on-branch` (qa-regression's own run
      reports why); it is never counted as proof. `new` is false when the test's name already
      appears in the base version of the changed test files (an edited, not added, test).
 
 Verdict:
-  proven             >= 1 test fails on base, and no NEW test passes on base
-  weak               no test fails on base, >= 1 errors on base, no NEW test passes on base
-  unproven           a NEW test passes on base, or no changed test failed or errored on base
+  proven             >= 1 test passes on the branch and fails on base
+  weak               no test fails on base, >= 1 errors on base (code absent)
+  unproven           no changed test failed or errored on base
   no-changed-tests   the branch changed no runnable test file
   blocked            a run could not be judged (no unit_test command, no fresh report, timeout,
                      a refused --link, every base failure looks like the environment, git failed)
-An edited existing test that passes on base is reported (counts.existing_passes_on_base) but does
-not make the verdict unproven: that is a refactor of a test, not a claim of a new catch.
+NEW tests that pass on base do not lower the verdict: a fix's test suite normally holds guard tests
+for cases the old code already got right (tried on a real fix, Dec 2026: 5 catches, 3 guards). They
+are counted (counts.new_passes_on_base) and the PR Testing section lists them as a caveat, so one easy
+failing test cannot silently carry the rest. Edited existing tests that pass on base are counted apart
+(counts.existing_passes_on_base).
 
 Prints ONE JSON object (the `fail_without_fix` field of regression.json, contract
 contracts/qa-regression.json v2.2.0) and exits
@@ -194,12 +199,17 @@ def _json_cases(path: Path, roots: List[str]) -> List[Dict[str, Any]]:
 
 
 def run_tests(cmd: str, files: List[str], cwd: Path, fmt: str, pattern: str, timeout: int,
-              roots: List[str]) -> Dict[str, Any]:
-    """Run `<cmd> <files>` in cwd and read ONLY the report files it wrote or rewrote."""
+              roots: List[str], workdir: str = "") -> Dict[str, Any]:
+    """Run `<cmd> <files>` in cwd/workdir (files relative to it) and read ONLY the report files it
+    wrote or rewrote. The report glob stays relative to the checkout root, as everywhere else."""
     before = _snapshot(cwd, pattern)
-    full = cmd + " " + " ".join(shlex.quote(f) for f in files)
+    run_dir = cwd / workdir if workdir else cwd
+    if not run_dir.is_dir():
+        raise Blocked("working_dir %s does not exist in %s" % (workdir, cwd.name))
+    args = [os.path.relpath(f, workdir) if workdir else f for f in files]
+    full = cmd + " " + " ".join(shlex.quote(f) for f in args)
     try:
-        r = subprocess.run(["bash", "-c", full], cwd=str(cwd), capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(["bash", "-c", full], cwd=str(run_dir), capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         raise Blocked("the test run timed out after %ss in %s" % (timeout, cwd.name))
     after = _snapshot(cwd, pattern)
@@ -331,9 +341,14 @@ def judge_project(p: Dict[str, Any], runnable: List[str], branch_root: Path, bas
         raise Blocked("project %s has no unit_test command" % p["name"])
     if not pattern:
         raise Blocked("project %s has no test_report.glob" % p["name"])
+    workdir = p.get("working_dir") or ""
+    if not isinstance(workdir, str) or workdir.startswith("/") or ".." in PurePosixPath(workdir).parts:
+        raise Blocked("project %s: working_dir must be a path inside the checkout, got %r" % (p["name"], workdir))
+    workdir = PurePosixPath(workdir).as_posix().strip("/") if workdir else ""
+    workdir = "" if workdir == "." else workdir
     roots = [str(branch_root), os.path.realpath(branch_root), str(base_root), os.path.realpath(base_root)]
-    branch = run_tests(p["unit_test"], runnable, branch_root, fmt, pattern, timeout, roots)
-    base = run_tests(p["unit_test"], runnable, base_root, fmt, pattern, timeout, roots)
+    branch = run_tests(p["unit_test"], runnable, branch_root, fmt, pattern, timeout, roots, workdir)
+    base = run_tests(p["unit_test"], runnable, base_root, fmt, pattern, timeout, roots, workdir)
     base_by_id = {c["id"]: c for c in base["cases"]}
     old_text = "\n".join(base_text(branch_root, merge_base, renamed.get(f, f)) for f in runnable)
     tests = []
@@ -367,8 +382,6 @@ def verdict_of(tests: List[Dict[str, Any]]) -> Tuple[str, Dict[str, int]]:
         "existing_passes_on_base": sum(t["bucket"] == PASSES and not t["new"] for t in tests),
     }
     if not green:
-        return "unproven", counts
-    if counts["new_passes_on_base"]:
         return "unproven", counts
     if counts["fails_on_base"]:
         return "proven", counts

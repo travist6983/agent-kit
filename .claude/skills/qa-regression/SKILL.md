@@ -32,7 +32,7 @@ gate never writes, runs, or reads browser e2e spec files.
 ## Where every value comes from (nothing is hard-coded to a stack)
 | what | source |
 |---|---|
-| which commands a changed path implies | `conventions.projects[]` — `{name, path_globs, build, lint, unit_test, test_report}` in the file `stack.conventions_file` names (default `.claude/loops/conventions.json`) |
+| which commands a changed path implies | `conventions.projects[]` — `{name, path_globs, build, lint, unit_test, working_dir, test_report}` in the file `stack.conventions_file` names (default `.claude/loops/conventions.json`). `working_dir` (optional, repo-relative) is the folder the project's commands run in; test paths passed to `unit_test` are then relative to it. `test_report.glob` stays relative to the checkout root |
 | the repo-wide fallback for a path no project claims (`other`) | `stack.build_command` / `stack.lint_command` / `stack.unit_test_command` / `stack.test_report` in `.claude/loops/stack.config.json` |
 | how to read the runner's counts | `test_report: {format: junit \| json, glob}` — per project, else `stack.test_report` (`references/test-report-formats.md`) |
 | which changed paths are tests | `conventions.test_path_regex` |
@@ -157,10 +157,12 @@ command and report glob as step 2. No model call. `--link` symlinks a dependency
 Put its JSON in `regression.json` as `fail_without_fix` (contract v2.2.0; `validate.py` rule
 QA-REGRESSION-F1 keeps the verdict honest). It is **evidence, not a gate**: it does not change
 `status` or `next_action`, and `infra-ship`'s Testing section prints it (and a caveat unless proven).
-Read the verdict plainly: **proven** = a test fails without the fix; **weak** = the only base failures
-are "code absent" (a new feature's tests cannot run without it, which shows it exists, not that it is
-right); **unproven** = a new test passes without the fix, or nothing failed on base; **blocked** = it
-could not be judged (tests that need services, a missing dependency, a timeout). Gating `dev-pre-pr`
+Read the verdict plainly: **proven** = at least one test fails without the fix; **weak** = the only
+base failures are "code absent" (a new feature's tests cannot run without it, which shows it exists,
+not that it is right); **unproven** = nothing failed on base; **blocked** = it could not be judged (no
+database or other service for tests that need one, a missing dependency, a timeout). New tests that
+already pass on base are guard tests: counted (`new_passes_on_base`) and shown as a PR caveat, never a
+lower verdict, because a real fix's suite normally holds some. A project with `working_dir` runs there. Gating `dev-pre-pr`
 on it is a later, separate change.
 
 ### 3. Classify every failure — `references/failure-classification.md`

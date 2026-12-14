@@ -69,6 +69,11 @@ for a backend test run and a backend-only branch never pays for a UI build:
 ]
 ```
 
+A project whose commands run from a subfolder (a `backend/` that runs `pytest` from inside it) sets
+`"working_dir": "backend"`: its commands run there and the test paths handed to `unit_test` are made
+relative to it. `test_report.glob` stays relative to the checkout root (`"results/*.xml"` for a runner
+that writes `--junitxml=../results/unit.xml`). Without it, commands run at the checkout root.
+
 A changed path that matches no project falls into `other` and uses the repo-wide
 `stack.build_command` / `stack.lint_command` / `stack.unit_test_command` from stack.config. **The
 commands here must be the exact ones CI runs** — same flags, same configuration — or a local green means
