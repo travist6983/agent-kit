@@ -40,12 +40,12 @@ dev-intake ─→ infra-worktree PROVISION ─→ qa-repro ─→ dev-fix ─┐
                     FINALLY: infra-worktree TEARDOWN
 ```
 
-**Three edges that used to be here are gone, because nothing flowed along them.**
-`qa-regression`'s inputs are the diff + the lint baseline + qa-repro's oracle — it drives
-no browser and never reads `verify.json`. `dev-code-review`'s inputs are "the candidate diff
-(`git diff <project.default_branch>`), the `fix.json`" — neither `verify.json` nor `regression.json`. So
-`verify→regression`, `verify→review` and `regression→review` were ordering, not dependency.
-Measured on real runs, the serial stretch was pure waiting. The edge-by-edge reasoning is
+**`qa-verify`, `qa-regression` and `dev-code-review` run in parallel because none reads
+another's output.** `qa-regression`'s inputs are the diff + the lint baseline + qa-repro's oracle — it
+drives no browser and never reads `verify.json`. `dev-code-review`'s inputs are "the candidate diff
+(`git diff <project.default_branch>`), the `fix.json`" — neither `verify.json` nor `regression.json`.
+An edge between any two of them would be ordering, not dependency; measured on real runs, running
+them in series was pure waiting. The edge-by-edge reasoning is
 `docs/graph-engineering.md`.
 
 **`qa-verify` and `dev-code-review` are spawned with `Agent`, never `Skill`.** `Skill` loads

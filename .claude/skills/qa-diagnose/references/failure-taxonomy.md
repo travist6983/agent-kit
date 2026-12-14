@@ -7,7 +7,7 @@ are **stack-agnostic**: every app-specific fact (component names, copy strings, 
 names) is lifted out into the target repo's conventions ruleset (`conventions.app_handles`)
 or shown with the neutral example domain (Workspaces, Projects, Tasks, Comments, Invoices,
 Members, Settings; roles owner/admin/member/observer). Cross-reference `SKILL.md`
-**§4 (diagnose with the agent swarm)** and **§5 (propose the fix as a diff)**.
+**§4 (diagnose over the taxonomy)** and **§5 (propose the fix as a diff)**.
 
 > **The core adaptation — apply → propose.** In an interactive debugging session each "Fix"
 > column is a mutation an editor performs and then re-runs. **In qa-diagnose nothing is ever

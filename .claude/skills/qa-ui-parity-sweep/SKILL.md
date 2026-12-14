@@ -1,21 +1,13 @@
 ---
 name: qa-ui-parity-sweep
 description: >-
-  Sweep a list of pages in a BASELINE environment (the design reference — a prototype, a design
-  build, the previous release) and a CANDIDATE environment (the deployment being judged) side by
-  side in a live browser and report every difference that matters: console errors, and the computed
-  styles, text labels and visibility of buttons, headings and dialogs, matched by role and text. The
-  two environments are named in stack.config (integrations.ui_parity.baseline_env / candidate_env →
-  app.environments). Produces parity-report.md graded High (broken functionality, console errors
-  that are not known noise) / Medium (visible style or label drift) / Low (drift under 2px), each
-  High and Medium with a before/after and the likely source file, plus coverage per route so no page
-  is silently skipped. Hard time budget (loop-limits ui_parity_sweep, 45 min by default), read-only
-  against the candidate (a guard blocks every write), then up to 2 one-file fixes for obvious Medium
-  drifts opened as DRAFT PRs through infra-ship (vcs_host adapter). Use it whenever someone asks to
-  compare a deployed environment against the design reference, "check parity", "sweep the project
-  pages against the design build", "what drifted from the design", "find UI differences between
-  staging and the prototype", "are there console errors on the home page", or wants a design-vs-app
-  audit across several pages — even if they never say "parity". Not for building or pulling one
+  Compare a candidate environment against a baseline (a prototype, a design build, the previous
+  release) page by page in a live browser and report what drifted: console errors, and the styles,
+  labels and visibility of buttons, headings and dialogs, graded High / Medium / Low in
+  parity-report.md. Read-only against the candidate and time-boxed; may open up to two draft
+  one-file fixes through infra-ship. Trigger whenever someone asks to check parity, sweep pages against
+  the design build, find UI differences between two environments, or check pages for console errors,
+  even if they never say "parity". Not for building or pulling one
   reference component into code (that is the dev loop with the design-parity method), not for
   testing acceptance criteria (qa-loop-release-ac), and not for exploring a feature to seed the
   brain (qa-explore).

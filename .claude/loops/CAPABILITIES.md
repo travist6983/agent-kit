@@ -208,7 +208,7 @@ never a silent skip and never an unclassified retry.
 - Brain: — · Stops: never asks a question — `BLOCKED` with the exact reason; one case per invocation; never writes to the tracker.
 
 **`qa-diagnose`**
-- Purpose: diagnose one failed run — screenshot first, then a two-analyzer swarm over the nine-cause taxonomy — and propose a minimal unified diff. Propose-only by construction (no edit tool).
+- Purpose: diagnose one failed run — screenshot first, then a screenshot+error read and a source read over the nine-cause taxonomy — and propose a minimal unified diff. Propose-only by construction (no edit tool).
 - Inputs: `CONTEXT_FILE` (inline failure + the materialized case code), the conventions ruleset for app handles and the test-id convention.
 - Outputs: `diagnose.json` — `root_cause`, `failure_layer ∈ {app_bug, test_bug, environment, data}`, `diff` (may be `""`), `notes`.
 - Brain: — · Stops: a run on a spec-suite tier is out of scope → `diff: ""` + notes; never re-runs, never applies, never asks.

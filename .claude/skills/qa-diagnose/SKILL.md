@@ -1,28 +1,19 @@
 ---
 name: qa-diagnose
 description: >-
-  Diagnose ONE failed automated test run handed over by the control plane and PROPOSE a minimal fix as a
-  unified diff — the propose-only diagnose lane of the QA-automation loop. Trigger for "diagnose this
-  failed run", "diagnose diag-<record_id>", "why did case <case-id> fail", "propose a fix for this failed
-  case", or as the runner skill behind the control plane's diagnose step. Reads the failure INLINE from
-  CONTEXT_FILE (never searches for it), READS the failure screenshot FIRST, runs a two-agent swarm
-  (Screenshot+Error analyzer over the 9-cause taxonomy + Source-code analyzer), synthesizes the root
-  cause, and emits a MINIMAL unified diff as a STRING into diagnose.json per contracts/qa-diagnose.json.
-  PROPOSE-ONLY: it NEVER applies the fix (it has no Edit tool — propose-only is structurally enforced).
-  Classifies the fault as app_bug|test_bug|environment|data. Single pass, no re-run/iterate loop. Never
-  asks a question (emits a diagnosis with diff:"" + notes instead). Diagnoses the generated-code tier
-  (the materialized case file in the evidence dir); a run on any other tier — one whose target is a spec
-  file inside a spec suite — is out of scope and gets diff:"" + notes. Reads app handles and the test-id
-  convention from the conventions ruleset named in stack.config, never from memory. Does NOT apply/commit
-  a fix, run the test harness, run/read/diff spec-suite files, pick which run to diagnose, or write to the
-  issue tracker.
+  Diagnose one failed automated test run handed over by the control plane and propose (never apply) a
+  minimal fix as a unified diff in diagnose.json, classifying the fault as
+  app_bug | test_bug | environment | data. Trigger for "diagnose this failed run", "diagnose diag-<record_id>",
+  "why did case <case-id> fail", "propose a fix for this failed case", or as the control plane's
+  diagnose step. Generated-code tier only: a spec-suite run gets an empty diff and notes. Does not run
+  the test harness, commit a fix, pick which run to diagnose, or write to the issue tracker.
 allowed-tools: Read, Write, Glob, Grep, Bash, Agent, ToolSearch
 ---
 
 # qa-diagnose — diagnose the failure, propose the fix, never apply it
 
 qa-diagnose is the **propose-only diagnose lane** of the QA-automation loop: given one **failed** run
-it gathers the evidence, reasons over the root cause with an agent swarm, and emits a **machine-proposed
+it gathers the evidence, reasons over the root cause from the screenshot, the error and the source, and emits a **machine-proposed
 minimal fix as a unified diff** — a diagnosis a human / a developer reviews and decides whether to land.
 It keeps the evidence discipline of a hands-on debugging session — the same 9-cause taxonomy, the same
 failure→cause→fix tables — with the **one structural change that defines this lane**: it **never applies
@@ -58,7 +49,7 @@ Every app-specific fact comes from config, never from memory. All paths are read
 | `app.repo_dir` | the default target checkout when `REPO_DIR` is not passed |
 | `app.url`, `app.environments.<env>.url` | the environments a `context.app_url` may legitimately point at; a read-only live probe only ever targets one of these |
 | `browser.oracle_driver` | the browser test tool the case code drives (default `playwright-cli`); decides which locator-API spelling the taxonomy's tool-specific rows apply to |
-| `stack.languages` | the language(s) of the product source Agent B reads |
+| `stack.languages` | the language(s) of the product source the source-code read covers |
 | `stack.conventions_file` | path to the conventions ruleset (default `.claude/loops/conventions.json`) |
 
 From the conventions ruleset the skill reads two maps:
@@ -115,7 +106,7 @@ A missing or unparsable conventions file is **not** a stop: diagnose on the gene
 <EVID_ROOT>/<KEY>/
   context.json     # the input (runner-written); do not modify
   case_code.py     # the materialized generated case code (runner-written); read-only
-  transcript.md    # OPTIONAL: evidence gathered / hypotheses / what the swarm found
+  transcript.md    # OPTIONAL: evidence gathered / hypotheses / what each analysis found
   diagnose.json    # CONTRACT — the only REQUIRED artifact; the receipt the control plane reads
 ```
 `diagnose.json` is the **ratified contract** (`contracts/qa-diagnose.json`) — the runner returns it
@@ -165,24 +156,28 @@ The generated code is materialized by the control plane to `<EVID_ROOT>/<KEY>/<t
 fixtures and environment live inside the control plane and are out of reach by design; attempting it
 wastes turns and proves nothing. There is no reproduce step: diagnose from the captured evidence.
 
-### 4. Diagnose with the agent swarm (over the 9-cause taxonomy)
-Launch **two agents in parallel**, each reading the full taxonomy + failure→cause→fix tables from
-**`references/failure-taxonomy.md`** and the `app_handles` map from the conventions file:
+### 4. Diagnose over the 9-cause taxonomy
+Read the taxonomy + failure→cause→fix tables in **`references/failure-taxonomy.md`** and the
+`app_handles` map from the conventions file. Two lines of analysis feed the root cause:
 
-- **Agent A — Screenshot + Error analyzer.** Give it the full error output and the screenshot path (tell
-  it to READ the file). It reasons over the **9-cause taxonomy** (element-not-found, hidden, strict-mode,
+- **Screenshot + error.** From the full error output and the screenshot you read in step 2, reason
+  over the **9-cause taxonomy** (element-not-found, hidden, strict-mode,
   disabled, wrong-page, timeout, shared-state, non-waiting visibility check, overlay route lost on reload
   — spelled out in the reference) to determine the root cause, which file(s) are implicated, and the
   exact change.
-- **Agent B — Source-code analyzer.** Give it `context.target` and the failing line + one-line error. It
-  reads the test/case source and the UI component(s) it interacts with (located via
+- **Source code.** From `context.target` and the failing line + one-line error, read the test/case source and the UI component(s) it interacts with (located via
   `app_handles.component_glob` when set, otherwise by searching `repo_dir` for the element's test id,
   text, or class) — finding the element by class/test-id/text, checking its conditional-render and
   visibility conditions in whatever form the UI framework expresses them, whether the component is
-  rendered in multiple places, and form validation rules — and returns the component path, the element's
+  rendered in multiple places, and form validation rules — to establish the component path, the element's
   actual markup, any hiding conditions, and what the test should do differently.
 
-Synthesize both returns into a single root cause, distinguishing **symptom from cause**. Map the cause to
+Do both yourself when the source read is a handful of files. When it is wide (no `component_glob`, the
+element rendered in several places, several components to trace), hand the source read to one sub-agent
+with `context.target`, the failing line and the one-line error, and work the screenshot and error while
+it runs.
+
+Synthesize both into a single root cause, distinguishing **symptom from cause**. Map the cause to
 `failure_layer` per the reference's "cause → failure_layer" guidance (decide from the evidence, not the
 cause number): the case code is wrong → `test_bug`; the product is wrong → `app_bug`; auth/infra/
 timeout/route-perms → `environment`; a missing/wrong precondition entity or shared-state clash → `data`.
@@ -205,7 +200,7 @@ the test-id convention from `app_handles.test_id_pattern`, the FIXES tables) —
   **not** loop back to "confirm the fix worked" — you can't (and shouldn't) apply it.
 
 ### 6. Stopping rule — when you can't determine a fix, give up honestly
-Bounded effort: if after the swarm you cannot determine a fix (evidence too thin, screenshot missing and
+Bounded effort: if after both analyses you cannot determine a fix (evidence too thin, screenshot missing and
 the code alone doesn't discriminate, multiple layers equally plausible), **emit a valid diagnosis with
 `diff: ""`** and put **exactly what a human must investigate** in `notes` (`failure_layer` is your
 best-guess prior — say in `notes` that it's a guess, not a confident call). This is the headless give-up
@@ -214,7 +209,7 @@ path — it replaces every place an interactive session would have iterated or a
 
 ### 7. Emit `diagnose.json` and stop
 Write the contract artifact (§Output) — the **only required** file. Optionally write a `transcript.md`
-(evidence gathered, hypotheses, swarm findings) for a human reviewer. One run per invocation; return the
+(evidence gathered, hypotheses, what each analysis found) for a human reviewer. One run per invocation; return the
 evidence dir. The control plane stores the diagnosis and routes on `failure_layer`; a human / a developer
 decides whether to land the proposed diff.
 
@@ -223,7 +218,7 @@ decides whether to land the proposed diff.
 A run on `PROJ-123`'s case "Member can comment on a Task" fails at step 3 with
 `getByTestId('task-comment-submit') — strict mode violation: resolved to 2 elements`. The screenshot
 shows the Task detail page with the comment composer open **and** a second composer in the activity
-side panel. Agent B finds `CommentComposer` rendered in both `TaskDetail` and `ActivityPanel`. Root
+side panel. The source read finds `CommentComposer` rendered in both `TaskDetail` and `ActivityPanel`. Root
 cause: the case locator is unscoped and the component is legitimately reused → `test_bug`, and the
 proposed diff scopes the locator to the detail pane container in `case_code.py`. Had the side-panel
 composer been a product regression (it is not supposed to render for `observer`), the same evidence
